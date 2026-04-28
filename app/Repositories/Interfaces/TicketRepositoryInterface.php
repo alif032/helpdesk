@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Repositories\Interfaces;
+
+interface TicketRepositoryInterface
+{
+    // --- GLOBAL ---
+    public function getById($id);
+    public function getTicketProgress($id);
+    public function getStatsByRole($role, $user);
+    public function logStatusChange($ticketId, $status, $note = null, $image = null);
+
+    // --- PELAPOR (CLIENT & HELPDESK) ---
+    public function create(array $data, $source);
+    public function getMyTickets($userId);
+    public function confirmByClient($id);
+
+    // --- KATIM (TEAM LEADER) ---
+    public function getTicketsByTeam($teamId);
+    public function validateAndAssign($id, array $data);
+    public function setPending($id, $reason);
+    public function forwardToOtherTeam($id, $newTeamId, $reason);
+    public function getHistoryByTeam($teamId);
+
+    // --- TEKNISI ---
+    public function getAvailableTasks($teamId);
+    public function getMyWorkInProgress($userId);
+    public function claimTicket($id);
+    public function completeWork($id, array $data);
+    public function getCompletedTicketsByUser($userId);
+
+    // --- ADMIN ---
+    public function getAllTickets();
+    public function delete($id);
+    public function restore($id);
+    public function update($id, array $data);
+    public function getUrgentTickets($perPage = 5);
+    public function getFilteredTickets($filters);
+    public function getMonthlyStats();
+}
