@@ -25,14 +25,15 @@ return new class extends Migration {
             $table->string('title');
             $table->text('description');
             $table->string('attachment')->nullable();
-            $table->enum('source', ['Client', 'Helpdesk'])->default('Client'); // Gunakan ENUM agar data konsisten
+            $table->enum('source', ['Client', 'Helpdesk']);
 
-            // Status & Prioritas
-            $table->enum('priority', ['low', 'medium', 'high', 'urgent'])->default('low');
-            $table->enum('status', ['Baru', 'Proses', 'Pending', 'Selesai'])->default('Baru');
+            // Status & Prioritas 
+            $table->enum('priority', ['low', 'medium', 'high', 'urgent'])->index();
+            $table->enum('status', ['Baru', 'Proses', 'Pending', 'Menunggu Konfirmasi', 'Selesai']);
 
-            // Media Penyelesaian
-            $table->string('proof_path')->nullable();
+            // Timestamps khusus SLA
+            $table->timestamp('completed_at')->nullable(); // Saat teknisi selesai
+            $table->timestamp('closed_at')->nullable();    // Saat tiket dikonfirmasi selesai sepenuhnya
 
             $table->softDeletes();
             $table->timestamps();

@@ -1,9 +1,9 @@
 <script setup>
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import TicketStatusBadge from '@/Components/Tickets/TicketStatusBadge.vue';
-import TicketInfoCard from '@/Components/Tickets/TicketInfoCard.vue';
-import TicketTimeline from '@/Components/Tickets/TicketTimeline.vue';
+import TicketStatusBadge from '@/components/Tickets/TicketStatusBadge.vue';
+import TicketInfoCard from '@/components/Tickets/TicketInfoCard.vue';
+import TicketTimeline from '@/components/Tickets/TicketTimeline.vue';
 
 const props = defineProps({
     ticket: Object,
@@ -53,12 +53,12 @@ const handleConfirm = () => {
                 </template>
             </TicketInfoCard>
 
-            <div v-if="ticket.status === 'Selesai'" class="mt-6">
+            <div v-if="ticket.status === 'Menunggu Konfirmasi'" class="mt-6">
                 <button @click="handleConfirm" class="bg-green-500 text-white px-8 py-2 rounded-md font-bold shadow-md hover:bg-green-600 transition-all uppercase text-sm">
                     Konfirmasi Selesai
                 </button>
                 <p class="text-[10px] text-blue-800 mt-2 italic font-medium">
-                    *Laporan telah diterima dan menunggu konfirmasi Anda.
+                    *Laporan telah diperbaiki oleh teknisi. Silahkan klik konfirmasi jika kendala sudah benar-benar aman.
                 </p>
             </div>
 

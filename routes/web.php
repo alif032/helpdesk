@@ -53,8 +53,18 @@ Route::middleware(['auth'])->group(function () {
     // --- GRUP HELPDESK (Internal Kominfo) ---
     Route::prefix('helpdesk')->middleware('role:Helpdesk')->name('helpdesk.')->group(function () {
         Route::get('/dashboard', [Helpdesk\DashboardController::class, 'index'])->name('dashboard');
+
+        // Tiket Aktif / Riwayat
+        Route::get('/tickets', [Helpdesk\TicketController::class, 'index'])->name('tickets.index'); // Tambahkan .index
+
+        // Form Create & Store
         Route::get('/tickets/create', [Helpdesk\TicketController::class, 'create'])->name('tickets.create');
-        Route::get('/tickets', [Helpdesk\TicketController::class, 'index'])->name('tickets'); // Tiket Aktif
+        Route::post('/tickets', [Helpdesk\TicketController::class, 'store'])->name('tickets.store'); // Tambahkan route store
+
+        // Detail Tiket
+        Route::get('/tickets/{id}', [Helpdesk\TicketController::class, 'show'])->name('tickets.show'); // Tambahkan route show
+
+        // History (Opsional jika ingin dipisah)
         Route::get('/tickets/history', [Helpdesk\TicketController::class, 'history'])->name('tickets.history');
     });
 
@@ -69,7 +79,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/tickets/{id}', [Client\TicketController::class, 'show'])->middleware('can:ticket.view.own')->name('tickets.show');        // Detail & Timeline Progres
 
         // Aksi Khusus
-        Route::post('/tickets/{id}/confirm', [Client\TicketController::class, 'confirm'])->middleware('can:ticket.confirm')->name('tickets.confirm'); // Konfirmasi selesai
+        Route::post('/tickets/{id}/confirm', [Client\TicketController::class, 'confirm'])->name('tickets.confirm'); // Konfirmasi selesai
     });
 
     // --- GRUP KATIM ---
@@ -90,20 +100,20 @@ Route::middleware(['auth'])->group(function () {
     // --- GRUP TEKNISI ---
     Route::prefix('teknisi')->middleware('role:Teknisi')->name('teknisi.')->group(function () {
         Route::get('/dashboard', [Teknisi\DashboardController::class, 'index'])->name('dashboard');
-       
-    
-    // 1. Route Daftar Tiket Masuk (Index)
-    Route::get('/tickets', [Teknisi\TicketController::class, 'index'])->name('tickets.index');
-    
-    // 2. Route Histori Pekerjaan Teknisi
-    Route::get('/tickets/history', [Teknisi\TicketController::class, 'history'])->name('tickets.history');
-    
-    // 3. Route Detail Tiket
-    Route::get('/tickets/{id}', [Teknisi\TicketController::class, 'show'])->name('tickets.show');
 
-    // 4. Aksi Klaim dan Selesai
-    Route::post('/tickets/{id}/claim', [Teknisi\TicketController::class, 'claim'])->name('tickets.claim');
-    Route::post('/tickets/{id}/complete', [Teknisi\TicketController::class, 'complete'])->name('tickets.complete');
+
+        // 1. Route Daftar Tiket Masuk (Index)
+        Route::get('/tickets', [Teknisi\TicketController::class, 'index'])->name('tickets.index');
+
+        // 2. Route Histori Pekerjaan Teknisi
+        Route::get('/tickets/history', [Teknisi\TicketController::class, 'history'])->name('tickets.history');
+
+        // 3. Route Detail Tiket
+        Route::get('/tickets/{id}', [Teknisi\TicketController::class, 'show'])->name('tickets.show');
+
+        // 4. Aksi Klaim dan Selesai
+        Route::post('/tickets/{id}/claim', [Teknisi\TicketController::class, 'claim'])->name('tickets.claim');
+        Route::post('/tickets/{id}/complete', [Teknisi\TicketController::class, 'complete'])->name('tickets.complete');
     });
 });
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight, type LucideIcon } from 'lucide-vue-next';
+import { type NavItem } from '@/types'; 
 import {
     Collapsible,
     CollapsibleContent,
@@ -18,16 +19,7 @@ import {
 import { Link } from '@inertiajs/vue3';
 
 defineProps<{
-    items: {
-        title: string;
-        href: string;
-        icon?: LucideIcon;
-        isActive?: boolean;
-        items?: {
-            title: string;
-            href: string;
-        }[];
-    }[];
+    items: NavItem[];
 }>();
 </script>
 

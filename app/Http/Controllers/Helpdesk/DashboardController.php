@@ -22,11 +22,13 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         return Inertia::render('Helpdesk/Dashboard', [
-            // Statistik khusus untuk tiket yang dibuat oleh Helpdesk ini
+            // Statistik tiket yang diinput oleh helpdesk ini
             'stats' => $this->ticketRepo->getStatsByRole('Helpdesk', $user),
 
-            // Menampilkan tiket terbaru yang diinput oleh helpdesk tersebut
-            'recent_inputs' => $this->ticketRepo->getMyTickets($user->id)->take(5),
+            // Menampilkan 5 tiket terakhir untuk pemantauan cepat
+            'recent_inputs' => $this->ticketRepo->getMyTickets($user->id)
+                ->load('subcategory')
+                ->take(5),
 
             'breadcrumbs' => [
                 ['title' => 'Dashboard', 'href' => route('helpdesk.dashboard')],

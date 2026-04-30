@@ -22,14 +22,17 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         return Inertia::render('Teknisi/Dashboard', [
-            // Statistik khusus untuk kinerja teknisi ini
+            // Statistik performa teknisi individu
             'stats' => $this->ticketRepo->getStatsByRole('Teknisi', $user),
 
-            // Tiket yang sedang dikerjakan (Work In Progress)
-            'my_tasks' => $this->ticketRepo->getMyWorkInProgress($user->id),
+            // Tiket yang sedang dikerjakan oleh teknisi ini
+            'my_tasks' => $this->ticketRepo->getMyWorkInProgress($user->id)
+                ->load(['subcategory', 'user']), // Load data pelapor dan kategori
 
-            // Antrean tiket tim yang belum ada teknisinya
-            'available_pool' => $this->ticketRepo->getAvailableTasks($user->team_id)->take(5),
+            // Antrean tiket tim yang siap diambil
+            'available_pool' => $this->ticketRepo->getAvailableTasks($user->team_id)
+                ->load(['subcategory', 'user']) // Penting agar nama kategori & pelapor tampil
+                ->take(5),
 
             'breadcrumbs' => [
                 ['title' => 'Dashboard Teknisi', 'href' => route('teknisi.dashboard')],

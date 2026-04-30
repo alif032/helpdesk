@@ -5,7 +5,6 @@ import {
     LayoutGrid,
     ClipboardList,
     ShieldCheck,
-    Clock,
     TicketPlus,
     BarChart3,
     BookOpen,
@@ -14,7 +13,8 @@ import {
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import AppLogo from './AppLogo.vue';
-import { type NavItem } from '@/types';
+// Import interface Auth dan NavItem yang sudah kita perbaiki tadi
+import { type NavItem, type Auth } from '@/types'; 
 import {
     Sidebar,
     SidebarContent,
@@ -25,7 +25,8 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 
-const page = usePage();
+// 1. Tambahkan generic type <{ auth: Auth }> agar page.props.auth tidak merah
+const page = usePage<{ auth: Auth }>();
 
 const permissions = computed(() => page.props.auth?.permissions || []);
 const userRoles = computed(() => page.props.auth?.roles || []);
@@ -73,7 +74,6 @@ const mainNavItems = computed((): NavItem[] => {
             title: 'Riwayat Tiket',
             href: `/${prefix}/tickets`,
             icon: ClipboardList,
-            // Client & Helpdesk hanya lihat tiket miliknya sendiri
             show: (isClient || isHelpdesk) && can('ticket.view.own'),
         },
 
@@ -82,14 +82,12 @@ const mainNavItems = computed((): NavItem[] => {
             title: 'Tiket Masuk',
             href: `/${prefix}/tickets`,
             icon: ClipboardList,
-            // Katim & Teknisi melihat berdasarkan kategori
             show: (isKatim || isTeknisi) && can('ticket.handle.team'),
         },
         {
             title: 'Histori Tiket',
             href: `/${prefix}/tickets/history`,
             icon: BookOpen,
-            // Histori khusus operasional Katim/Teknisi
             show: (isKatim || isTeknisi) && can('ticket.view.history'),
         },
 
@@ -102,13 +100,12 @@ const mainNavItems = computed((): NavItem[] => {
             items: [
                 { title: 'Management User', href: '/admin/users', show: can('user.manage') },
                 { title: 'Role & Permission', href: '/admin/roles', show: can('role.manage') },
-                // { title: 'Data OPD', href: '/admin/opd', show: can('opd.manage') },
                 { title: 'Management SLA', href: '/admin/sla', show: can('sla.manage') },
-                // { title: 'Kategori & Layanan', href: '/admin/categories', show: can('category.manage') },
-            ].filter((sub) => sub.show),
+            ].filter((sub) => sub.show) as NavItem[], // Tambahkan type cast di sini
         },
     ];
 
+    // Filter menu utama yang memiliki show: true
     return menus.filter((menu) => menu.show);
 });
 </script>

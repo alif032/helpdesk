@@ -1,48 +1,47 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { Link, usePage } from '@inertiajs/vue3'
+import { ref, computed } from 'vue';
+import { Link, usePage } from '@inertiajs/vue3';
 import { 
     LogOut, Menu, X, LayoutGrid, ClipboardList, 
-    ShieldCheck, Clock, TicketPlus, BarChart3, BookOpen 
-} from 'lucide-vue-next'
-import AppLogo from '@/components/AppLogo.vue' // Pastikan path benar
+    ShieldCheck, TicketPlus, BarChart3, BookOpen 
+} from 'lucide-vue-next';
+import AppLogo from '@/components/AppLogo.vue';
+// 1. Import Types
+import { type Auth, type NavItem } from '@/types'; 
 
-defineProps({
-    breadcrumbs: {
-        type: Array,
-        default: () => []
-    }
-})
+defineProps<{
+    breadcrumbs?: { title: string; href?: string }[]
+}>();
 
-const page = usePage()
-const user = page.props.auth?.user
-const permissions = computed(() => page.props.auth?.permissions || [])
-const userRoles = computed(() => page.props.auth?.roles || [])
-const isMobileMenuOpen = ref(false)
+// 2. Generic Type untuk Auth
+const page = usePage<{ auth: Auth }>();
+const user = computed(() => page.props.auth?.user);
+const permissions = computed(() => page.props.auth?.permissions || []);
+const userRoles = computed(() => page.props.auth?.roles || []);
+const isMobileMenuOpen = ref(false);
 
 const toggleMobileMenu = () => {
-    isMobileMenuOpen.value = !isMobileMenuOpen.value
-}
+    isMobileMenuOpen.value = !isMobileMenuOpen.value;
+};
 
-// Logic Permission yang sama dengan AppSidebar
 const can = (permission: string) => {
-    if (userRoles.value.includes('Admin')) return true
-    return permissions.value.includes(permission)
-}
+    if (userRoles.value.includes('Admin')) return true;
+    return permissions.value.includes(permission);
+};
 
-// Logic Menu yang sama persis dengan AppSidebar
-const mainNavItems = computed(() => {
-    const roles = userRoles.value
-    const isAdmin = roles.includes('Admin')
-    const isHelpdesk = roles.includes('Helpdesk')
-    const isClient = roles.includes('Client')
-    const isKatim = roles.includes('Katim')
-    const isTeknisi = roles.includes('Teknisi')
+// 3. Gunakan NavItem[] agar sinkron dengan Sidebar
+const mainNavItems = computed((): NavItem[] => {
+    const roles = userRoles.value;
+    const isAdmin = roles.includes('Admin');
+    const isHelpdesk = roles.includes('Helpdesk');
+    const isClient = roles.includes('Client');
+    const isKatim = roles.includes('Katim');
+    const isTeknisi = roles.includes('Teknisi');
 
-    const rawRole = roles[0]?.toLowerCase() || 'client'
-    const prefix = isAdmin ? 'admin' : rawRole
+    const rawRole = roles[0]?.toLowerCase() || 'client';
+    const prefix = isAdmin ? 'admin' : rawRole;
 
-    const menus = [
+    const menus: NavItem[] = [
         {
             title: 'Dashboard',
             href: `/${prefix}/dashboard`,
@@ -79,30 +78,28 @@ const mainNavItems = computed(() => {
             icon: BookOpen,
             show: (isKatim || isTeknisi) && can('ticket.view.history'),
         },
-        // Management Sistem (Hanya untuk Admin)
         {
             title: 'Management Sistem',
             href: '#',
             icon: ShieldCheck,
             show: isAdmin,
-            isSub: true,
             items: [
-                { title: 'User', href: '/admin/users' },
-                { title: 'Roles', href: '/admin/roles' },
-                { title: 'OPD', href: '/admin/opd' },
-                { title: 'SLA', href: '/admin/sla' },
-                { title: 'Kategori', href: '/admin/categories' },
-            ]
+                { title: 'User', href: '/admin/users', show: can('user.manage') },
+                { title: 'Roles', href: '/admin/roles', show: can('role.manage') },
+                { title: 'OPD', href: '/admin/opd', show: true },
+                { title: 'SLA', href: '/admin/sla', show: can('sla.manage') },
+                { title: 'Kategori', href: '/admin/categories', show: true },
+            ].filter(sub => sub.show) as NavItem[]
         },
-    ]
+    ];
 
-    return menus.filter((menu) => menu.show)
-})
+    return menus.filter((menu) => menu.show);
+});
 </script>
 
 <template>
     <div class="min-h-screen flex flex-col md:flex-row bg-sky-50/50 relative overflow-x-hidden font-sans">
-
+        
         <header class="md:hidden bg-white border-b border-sky-100 px-4 py-3 flex justify-between items-center sticky top-0 z-40 shadow-sm">
             <div class="flex items-center gap-2">
                 <AppLogo class="scale-75 origin-left" />
@@ -134,31 +131,38 @@ const mainNavItems = computed(() => {
                 <nav class="p-4 space-y-1 flex-1 overflow-y-auto">
                     <template v-for="item in mainNavItems" :key="item.title">
                         <Link 
+                            v-if="!item.items"
                             :href="item.href" 
-                            @click="item.isSub ? null : toggleMobileMenu()"
+                            @click="toggleMobileMenu"
                             class="flex items-center gap-3 p-3 rounded-xl text-slate-700 hover:bg-sky-50 hover:text-sky-600 font-medium transition-colors"
                         >
-                            <component :is="item.icon" class="w-5 h-5 text-sky-500" />
+                            <component :is="item.icon" v-if="item.icon" class="w-5 h-5 text-sky-500" />
                             {{ item.title }}
                         </Link>
 
-                        <div v-if="item.items && item.show" class="ml-9 mt-1 space-y-1 border-l-2 border-sky-100 pl-4">
-                            <Link 
-                                v-for="sub in item.items" 
-                                :key="sub.title" 
-                                :href="sub.href"
-                                @click="toggleMobileMenu"
-                                class="block py-2 text-sm text-slate-500 hover:text-sky-600 transition-colors"
-                            >
-                                {{ sub.title }}
-                            </Link>
+                        <div v-else class="space-y-1">
+                            <div class="flex items-center gap-3 p-3 text-slate-400 font-semibold text-xs uppercase tracking-wider">
+                                <component :is="item.icon" v-if="item.icon" class="w-4 h-4" />
+                                {{ item.title }}
+                            </div>
+                            <div class="ml-4 border-l-2 border-sky-100 pl-4 space-y-1">
+                                <Link 
+                                    v-for="sub in item.items" 
+                                    :key="sub.title" 
+                                    :href="sub.href"
+                                    @click="toggleMobileMenu"
+                                    class="block py-2 text-sm text-slate-600 hover:text-sky-600 transition-colors font-medium"
+                                >
+                                    {{ sub.title }}
+                                </Link>
+                            </div>
                         </div>
                     </template>
                 </nav>
 
                 <div class="p-6 border-t border-sky-50">
                     <div class="flex items-center gap-3 mb-4">
-                        <div class="w-10 h-10 rounded-full bg-sky-500 flex items-center justify-center text-white font-bold shadow-md shadow-sky-200">
+                        <div class="w-10 h-10 rounded-full bg-sky-500 flex items-center justify-center text-white font-bold shadow-md">
                             {{ user?.name?.charAt(0) }}
                         </div>
                         <div class="min-w-0">
@@ -167,7 +171,7 @@ const mainNavItems = computed(() => {
                         </div>
                     </div>
                     <Link href="/logout" method="post" as="button" class="w-full py-3 bg-red-50 text-red-500 font-bold rounded-xl flex items-center justify-center gap-2 hover:bg-red-100 transition-colors">
-                        <LogOut class="w-4 h-4" /> Keluar Aplikasi
+                        <LogOut class="w-4 h-4" /> Keluar
                     </Link>
                 </div>
             </aside>
@@ -180,6 +184,5 @@ const mainNavItems = computed(() => {
                 <slot />
             </div>
         </main>
-
     </div>
 </template>

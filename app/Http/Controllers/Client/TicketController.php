@@ -113,13 +113,17 @@ class TicketController extends Controller
             abort(403);
         }
 
-        // LOGIC: Hanya tiket berstatus 'Selesai' yang bisa dikonfirmasi
-        if ($ticket->status !== 'Selesai') {
-            return back()->with('error', 'Tiket belum bisa dikonfirmasi karena belum selesai dikerjakan.');
+        // --- PERBAIKAN DI SINI ---
+        // Izinkan konfirmasi jika statusnya 'Menunggu Konfirmasi' ATAU 'Selesai'
+        $allowedStatuses = ['Menunggu Konfirmasi', 'Selesai'];
+
+        if (!in_array($ticket->status, $allowedStatuses)) {
+            return back()->with('error', 'Tiket belum bisa dikonfirmasi karena teknisi belum menyelesaikan pekerjaan.');
         }
+        // -------------------------
 
         $this->ticketRepo->confirmByClient($id);
 
-        return back()->with('success', 'Terima kasih! Tiket telah ditutup.');
+        return back()->with('success', 'Terima kasih! Tiket telah ditutup dan dinyatakan Selesai.');
     }
 }

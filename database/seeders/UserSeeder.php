@@ -17,9 +17,9 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // Team
-        $timJaringan = Team::where('name', 'Tim Jaringan')->first()?->id;
-        $timAplikasi = Team::where('name', 'Tim Aplikasi')->first()?->id;
-        $timInfrastruktur = Team::where('name', 'Tim Infrastruktur')->first()?->id;
+        $timJaringan = Team::where('name', 'Jaringan')->first()?->id;
+        $timAplikasi = Team::where('name', 'Aplikasi')->first()?->id;
+        $timInfrastruktur = Team::where('name', 'Infrastruktur')->first()?->id;
 
         // OPD
         $opdDinkes = Opd::where('code', 'DINKES')->first()?->id;

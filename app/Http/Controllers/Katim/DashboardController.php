@@ -22,11 +22,13 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         return Inertia::render('Katim/Dashboard', [
-            // Statistik khusus untuk tim yang dipimpin Katim ini
+            // Statistik tiket berdasarkan tim yang dipimpin
             'stats' => $this->ticketRepo->getStatsByRole('Katim', $user),
 
-            // Menampilkan tiket terbaru yang masuk ke timnya
-            'team_tickets' => $this->ticketRepo->getTicketsByTeam($user->team_id)->take(5),
+            // Menampilkan tiket tim dengan relasi user (pelapor) dan technician (pengerja)
+            'team_tickets' => $this->ticketRepo->getTicketsByTeam($user->team_id)
+                ->load(['user', 'technician']) // Penting: load relasi agar UI rapi
+                ->take(5),
 
             'breadcrumbs' => [
                 ['title' => 'Dashboard Katim', 'href' => route('katim.dashboard')],

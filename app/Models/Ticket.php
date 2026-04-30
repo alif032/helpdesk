@@ -15,6 +15,7 @@ class Ticket extends Model
     const STATUS_BARU = 'Baru';
     const STATUS_PROSES = 'Proses';
     const STATUS_PENDING = 'Pending';
+    const STATUS_WAITING_CONFIRMATION = 'Menunggu Konfirmasi';
     const STATUS_SELESAI = 'Selesai';
 
     protected $table = 'tickets'; // Pastikan nama tabel benar
@@ -32,7 +33,13 @@ class Ticket extends Model
         'source',
         'priority',
         'status',
-        'proof_path'
+        'completed_at',
+    ];
+
+    // Casting agar Laravel mengenali ini sebagai objek Carbon (Tanggal)
+    protected $casts = [
+        'completed_at' => 'datetime',
+        'deleted_at' => 'datetime',
     ];
 
     // Di Laravel 10+ $dates sudah diganti ke $casts, tapi ini tetap aman
@@ -85,6 +92,6 @@ class Ticket extends Model
 
     public function opd()
     {
-        return $this->belongsTo(Opd::class , 'opd_id');
+        return $this->belongsTo(Opd::class, 'opd_id');
     }
 }

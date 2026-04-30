@@ -1,9 +1,9 @@
 <script setup>
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AppLayout from '@/layouts/AppLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import TicketStatusBadge from '@/Components/Tickets/TicketStatusBadge.vue';
-import TicketInfoCard from '@/Components/Tickets/TicketInfoCard.vue';
-import TicketTimeline from '@/Components/Tickets/TicketTimeline.vue';
+import TicketStatusBadge from '@/components/Tickets/TicketStatusBadge.vue';
+import TicketInfoCard from '@/components/Tickets/TicketInfoCard.vue';
+import TicketTimeline from '@/components/Tickets/TicketTimeline.vue';
 
 const props = defineProps({
     ticket: Object,

@@ -75,6 +75,7 @@ class TicketRepository implements TicketRepositoryInterface
                 Ticket::STATUS_BARU => 'Laporan Terkirim',
                 Ticket::STATUS_PROSES => 'Laporan Diteruskan ke Tim Teknisi',
                 Ticket::STATUS_PENDING => 'Laporan Ditunda (Pending)',
+                Ticket::STATUS_WAITING_CONFIRMATION => 'Menunggu Konfirmasi Client',
                 Ticket::STATUS_SELESAI => 'Laporan Telah Selesai Dikerjakan',
                 default => $status,
             },
@@ -128,11 +129,16 @@ class TicketRepository implements TicketRepositoryInterface
     /** Konfirmasi penyelesaian tiket oleh Client */
     public function confirmByClient($id)
     {
-        $ticket = $this->getById($id);
-        $ticket->update(['status' => Ticket::STATUS_SELESAI]);
+        $ticket = Ticket::findOrFail($id);
+        $ticket->update(['status' => 'Selesai']); // Pastikan 'Selesai' huruf besar/kecilnya sama dengan Database
 
-        $this->logStatusChange($id, Ticket::STATUS_SELESAI, "Client mengonfirmasi bahwa kendala telah teratasi.");
-        return $ticket;
+        // Simpan history
+        return TicketHistory::create([
+            'ticket_id' => $id,
+            'user_id' => auth()->id(),
+            'status' => 'Selesai',
+            'note' => 'Tiket telah dikonfirmasi selesai oleh pelapor.'
+        ]);
     }
 
     // --- KATIM (TEAM LEADER) ---
@@ -247,18 +253,20 @@ class TicketRepository implements TicketRepositoryInterface
     /** Teknisi menyelesaikan pekerjaan dengan bukti gambar */
     public function completeWork($id, array $data)
     {
-        // Langsung cari tiket berdasarkan ID
         $ticket = Ticket::findOrFail($id);
 
-        // Update data
+        // Gunakan konstanta agar MATCH di logStatusChange berhasil
+        $statusMenunggu = Ticket::STATUS_WAITING_CONFIRMATION;
+
         $ticket->update([
-            'status' => 'Selesai',
-            'proof_path' => $data['image'] ?? null,
-            'repair_note' => $data['repair_note'] ?? null
+            'status' => $statusMenunggu,
+            'attachment' => $data['image'] ?? $ticket->attachment,
+            'repair_note' => $data['repair_note'] ?? null,
+            'completed_at' => now(),
         ]);
 
-        // Catat log (asumsi fungsi logStatusChange ada di class ini)
-        $this->logStatusChange($id, 'Selesai', $data['repair_note']);
+        // Kirim image ke logStatusChange jika ingin bukti tampil di timeline
+        $this->logStatusChange($id, $statusMenunggu, $data['repair_note'], $data['image'] ?? null);
 
         return $ticket;
     }

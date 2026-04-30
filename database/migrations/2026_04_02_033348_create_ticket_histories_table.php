@@ -13,19 +13,9 @@ return new class extends Migration {
         Schema::create('ticket_histories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('ticket_id')->constrained()->onDelete('cascade');
-            // Gunakan nullOnDelete agar jika admin/user dihapus, history tiket tetap terbaca
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-
-            // Status saat itu (Baru, Proses, Pending, Selesai)
-            $table->enum('status', ['Baru', 'Proses', 'Pending', 'Selesai']);
-
-            // Nama status untuk tampilan timeline (misal: 'Laporan diteruskan ke teknisi')
-            $table->string('status_label')->nullable();
-
-            // Kolom untuk 'Alasan Pending' atau 'Keterangan Perbaikan'
+            $table->enum('status', ['Baru', 'Proses', 'Pending', 'Menunggu Konfirmasi', 'Selesai']);
             $table->text('note')->nullable();
-
-            // Kolom untuk lampiran foto hasil pengerjaan dari teknisi
             $table->string('image')->nullable();
 
             $table->softDeletes();

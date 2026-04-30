@@ -62,23 +62,25 @@ class TicketController extends Controller
     {
         $ticket = $this->ticketRepo->getById($id);
 
-        // Security: Hanya teknisi yang klaim yang bisa menyelesaikan
-        if ($ticket->technician_id !== Auth::id()) {
-            abort(403, 'Anda tidak berhak menyelesaikan tiket yang diklaim teknisi lain.');
+        // Gunakan == agar lebih fleksibel dibanding === jika tipe data berbeda
+        if ($ticket->technician_id != Auth::id()) {
+            abort(403, 'Anda tidak berhak menyelesaikan tiket ini.');
         }
 
         $validated = $request->validate([
-            'repair_note' => 'required|string|min:10',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', // Bukti perbaikan
+            'repair_note' => 'required|string|min:5', // Jangan terlalu panjang min-nya agar mudah testing
+            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
         if ($request->hasFile('image')) {
+            // Simpan file dan ambil path-nya
             $validated['image'] = $request->file('image')->store('tickets/proofs', 'public');
         }
 
         $this->ticketRepo->completeWork($id, $validated);
 
-        return redirect()->route('teknisi.tickets.index')->with('success', 'Luar biasa! Tiket telah diselesaikan.');
+        // Redirect ke index teknisi
+        return redirect()->route('teknisi.tickets.index')->with('success', 'Tiket telah diselesaikan.');
     }
 
     public function history()
