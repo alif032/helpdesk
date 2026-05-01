@@ -4,20 +4,30 @@ namespace App\Repositories\Interfaces;
 
 interface UserRepositoryInterface
 {
-    // READ
-    public function getAll(); // Ambil semua pengguna (untuk admin)
-    public function getById($id); // Ambil pengguna berdasarkan ID (untuk admin)
-    public function getByRole($role); // Ambil pengguna berdasarkan peran (untuk admin)
-    public function getTechniciansByTeam($teamId); // Ambil teknisi berdasarkan ID tim (untuk katim)
+    // READ (Membaca data)
+    public function getAll(); 
+    public function getById($id); 
+    public function getByRole($role); 
+    public function getTechniciansByTeam($teamId); 
+    public function getByOpd($opdId); 
+    public function getByTeam($teamId); 
 
-    // CREATE & UPDATE
-    public function create(array $data, $role); // Buat pengguna baru dengan peran tertentu (untuk admin)
-    public function update($id, array $data); // Update informasi pengguna (untuk admin)
+    // CREATE & UPDATE (Membuat dan mengubah data)
+    public function create(array $data, $role); 
+    public function update($id, array $data, string $role = null); 
+    public function updatePassword($id, string $newPassword);
 
-    // DELETE
-    public function delete($id);       // soft delete
-    public function restore($id);      // restore
+    // DELETE (Menghapus data)
+    public function delete($id); 
+    public function restore($id); 
 
-    // ROLE
-    public function assignRole($userId, $role); // Menetapkan peran ke pengguna (untuk admin)
+    // ROLE (Manajemen hak akses)
+    public function assignRole($userId, $role); 
+
+    // FILTER & STATISTIK (Fitur tambahan)
+    public function getFilteredUsers(array $filters); 
+    public function countByRole(); 
+
+    // VALIDASI
+    public function existsByOpd($opdId); 
 }

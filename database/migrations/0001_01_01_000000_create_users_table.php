@@ -10,25 +10,37 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        // 1. Tabel Users
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('opd_id')->nullable()->constrained('opds')->nullOnDelete();
-            $table->foreignId('team_id')->nullable()->constrained('teams')->nullOnDelete();
+            
+            // Informasi Pengguna
             $table->string('name');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+
+            // Relasi (Foreign Key)
+            $table->foreignId('opd_id')->nullable()->constrained('opds')->nullOnDelete();
+            $table->foreignId('team_id')->nullable()->constrained('teams')->nullOnDelete()->after('opd_id');
+
+            // Data Tambahan
+            $table->string('bidang')->nullable()->after('team_id');
+            $table->string('status')->default('Aktif'); // Status pengguna (Aktif/Nonaktif)
+
             $table->rememberToken();
             $table->softDeletes();
             $table->timestamps();
         });
 
+        // 2. Tabel Password Reset Tokens
         Schema::create('password_reset_tokens', function (Blueprint $table) {
             $table->string('email')->primary();
             $table->string('token');
             $table->timestamp('created_at')->nullable();
         });
 
+        // 3. Tabel Sessions
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable()->index();

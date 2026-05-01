@@ -7,7 +7,7 @@ import VueApexCharts from 'vue3-apexcharts'; // Library untuk menampilkan grafik
 
 // Konfigurasi navigasi breadcrumb di bagian atas halaman
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Admin', href: '/admin/dashboard' },
+    { title: '', href: '/admin/dashboard' },
 ];
 
 // --- DATA CONTRACT (TypeScript Interface) ---
@@ -94,7 +94,6 @@ const chartSeries = ref([
                     <h3 class="text-5xl font-black mt-2">{{ stats.pending }}</h3>
                 </div>
             </div>
-
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 
                 <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">

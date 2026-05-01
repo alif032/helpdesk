@@ -22,7 +22,7 @@ class DashboardController extends Controller
         // 2. Perbaikan cara pengiriman data ke Inertia (menggunakan key => value)
         // 3. Pastikan memanggil $this->ticketRepository (sesuai nama di constructor)
         return Inertia::render('Admin/Dashboard', [
-            'stats' => $this->ticketRepository->getStatsByRole('Admin'),
+            'stats' => $this->ticketRepository->getStatsByRole('Admin',  auth()->user()),
             'urgentTickets' => $this->ticketRepository->getUrgentTickets(5),
         ]);
     }

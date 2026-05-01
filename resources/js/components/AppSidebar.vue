@@ -100,7 +100,7 @@ const mainNavItems = computed((): NavItem[] => {
             items: [
                 { title: 'Management User', href: '/admin/users', show: can('user.manage') },
                 { title: 'Role & Permission', href: '/admin/roles', show: can('role.manage') },
-                { title: 'Management SLA', href: '/admin/sla', show: can('sla.manage') },
+                { title: 'Pengaturan SLA', href: '/admin/sla', show: can('sla.manage') },
             ].filter((sub) => sub.show) as NavItem[], // Tambahkan type cast di sini
         },
     ];

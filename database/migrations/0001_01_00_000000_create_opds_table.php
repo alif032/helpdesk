@@ -6,25 +6,25 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Run the migrations.
+     * Menjalankan migrasi untuk membuat tabel 'opds'.
      */
     public function up(): void
     {
         Schema::create('opds', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('code')->unique();
-            $table->string('email')->unique()->nullable(); // Tambahkan ini untuk email resmi OPD
-            $table->string('address')->nullable();
-            $table->string('phone')->nullable();
-            $table->boolean('is_active')->default(true);
+            $table->string('name'); // Nama OPD
+            $table->string('code')->unique(); // Kode OPD yang unik
+            $table->string('email')->unique()->nullable(); // Email resmi OPD
+            $table->string('address')->nullable(); // Alamat OPD
+            $table->string('phone')->nullable(); // Nomor telepon OPD
+            $table->boolean('is_active')->default(true); // Status keaktifan OPD
             $table->timestamps();
-            $table->softDeletes();
+            $table->softDeletes(); // Menambahkan fitur soft delete
         });
     }
 
     /**
-     * Reverse the migrations.
+     * Membatalkan migrasi (menghapus tabel).
      */
     public function down(): void
     {

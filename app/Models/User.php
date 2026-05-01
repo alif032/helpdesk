@@ -2,41 +2,66 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
-    use HasRoles;
+    use HasRoles, HasFactory, Notifiable, TwoFactorAuthenticatable, SoftDeletes;
 
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable, SoftDeletes;
-
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
-        'opd_id',
-        'team_id',
-        'name',
+        'name',      
         'email',
         'password',
-        'phone',
-        'is_active',
+        'opd_id',    // Foreign Key ke tabel OPD
+        'team_id',   // Relasi ke Team
+        'phone',     // Nomor Telepon
+        'status',    // Status aktif/non-aktif
+        // 'bidang',    // Bidang di OPD
     ];
 
+    // Menggabungkan accessor tambahan untuk Vue/Inertia
+    protected $appends = ['formatted_id', 'role_name', 'opd_display'];
+
     /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
+     * Mengambil nama role pertama menggunakan package Spatie.
      */
+    public function getRoleNameAttribute(): string 
+    {
+        return $this->getRoleNames()->first() ?: 'User';
+    }
+
+    /**
+     * Membuat format ID unik berdasarkan role.
+     */
+    public function getFormattedIdAttribute(): string
+    {
+        $role = $this->role_name; 
+        $prefixes = [
+            'Admin'    => 'ADM',
+            'Katim'    => 'KTM',
+            'Teknisi'  => 'TKS',
+            'Helpdesk' => 'HDP',
+            'Client'   => 'CLT',
+        ];
+        $prefix = $prefixes[$role] ?? 'USR';
+        return $prefix . '-' . str_pad($this->id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Mengambil nama OPD dengan aman.
+     */
+    public function getOpdDisplayAttribute(): string
+    {
+        return $this->opd->name ?? '-';
+    }
+
     protected $hidden = [
         'password',
         'two_factor_secret',
@@ -44,11 +69,6 @@ class User extends Authenticatable
         'remember_token',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -58,21 +78,28 @@ class User extends Authenticatable
         ];
     }
 
-    public function tickets()
+    /*
+    |--------------------------------------------------------------------------
+    | RELATIONSHIPS
+    |--------------------------------------------------------------------------
+    */
+
+    public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class, 'user_id');
     }
 
-    public function assignedTickets()
+    public function assignedTickets(): HasMany
     {
         return $this->hasMany(Ticket::class, 'technician_id');
     }
-    public function team()
+
+    public function team(): BelongsTo
     {
-        return $this->belongsTo(Team::class);
+        return $this->belongsTo(Team::class, 'team_id');
     }
 
-    public function opd()
+    public function opd(): BelongsTo
     {
         return $this->belongsTo(Opd::class, 'opd_id');
     }

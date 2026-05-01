@@ -14,10 +14,9 @@ class Opd extends Model
 
     protected $fillable = ['name', 'code', 'email', 'address', 'phone', 'is_active'];
 
-     /**
-     * Relasi ke User (1 OPD bisa punya banyak User)
+    /**
+     * Relasi ke User (Satu OPD dapat memiliki banyak User).
      */
-
     public function users()
     {
         return $this->hasMany(User::class);
