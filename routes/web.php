@@ -48,6 +48,8 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('users', Admin\UserController::class);
         Route::resource('roles', Admin\RolePermissionController::class);
         Route::resource('opd', Admin\OpdController::class);
+        Route::post('/permissions/store', [Admin\RolePermissionController::class, 'storePermission'])->name('permissions.store');
+        Route::delete('/permissions/{id}', [Admin\RolePermissionController::class, 'destroyPermission'])->name('permissions.destroy');
     });
 
     // --- GRUP HELPDESK (Internal Kominfo) ---
