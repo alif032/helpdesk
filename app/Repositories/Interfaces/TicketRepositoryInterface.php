@@ -29,12 +29,16 @@ interface TicketRepositoryInterface
     public function completeWork($id, array $data);
     public function getCompletedTicketsByUser($userId);
 
-    // --- ADMIN ---
+    // --- ADMIN & MONITORING ---
     public function getAllTickets();
+    public function getFilteredTickets($filters);
+    public function getUrgentTickets($perPage = 5);
+    public function getMonthlyStats();
     public function delete($id);
     public function restore($id);
     public function update($id, array $data);
-    public function getUrgentTickets($perPage = 5);
-    public function getFilteredTickets($filters);
-    public function getMonthlyStats();
+
+    // --- FUNGSI SLA (LOGIKA & AUTO-CLOSE) ---
+    public function checkOverdueTickets();
+    public function autoCloseTickets();
 }

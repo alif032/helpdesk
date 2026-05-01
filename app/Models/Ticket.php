@@ -12,11 +12,12 @@ class Ticket extends Model
 {
     use HasFactory, SoftDeletes;
 
-    const STATUS_BARU = 'Baru';
-    const STATUS_PROSES = 'Proses';
-    const STATUS_PENDING = 'Pending';
-    const STATUS_WAITING_CONFIRMATION = 'Menunggu Konfirmasi';
-    const STATUS_SELESAI = 'Selesai';
+    public const STATUS_BARU = 'baru';
+    public const STATUS_PROSES = 'proses';
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_WAITING_CONFIRMATION = 'waiting_confirmation';
+    public const STATUS_SELESAI = 'selesai';
+    public const STATUS_OVERDUE = 'Overdue'; // <--- Tambahkan baris ini
 
     protected $table = 'tickets'; // Pastikan nama tabel benar
 
@@ -34,63 +35,43 @@ class Ticket extends Model
         'priority',
         'status',
         'completed_at',
+        'deadline',
     ];
 
-    // Casting agar Laravel mengenali ini sebagai objek Carbon (Tanggal)
     protected $casts = [
         'completed_at' => 'datetime',
         'deleted_at' => 'datetime',
+        'deadline' => 'datetime',
     ];
 
-    // Di Laravel 10+ $dates sudah diganti ke $casts, tapi ini tetap aman
-    protected $dates = [
-        'deleted_at',
-    ];
+    // ... (Relasi tetap dipertahankan seperti semula)
 
-    /*
-    |--------------------------------------------------------------------------
-    | RELATIONSHIP
-    |--------------------------------------------------------------------------
-    */
-
-    /**
-     * Relasi ke Subcategory
-     */
     public function subcategory(): BelongsTo
     {
         return $this->belongsTo(Subcategory::class, 'subcategory_id');
     }
 
-    /**
-     * Relasi ke Ticket History (Audit Log)
-     */
     public function histories(): HasMany
     {
-        // Urutkan dari yang terbaru agar timeline muncul berurutan
         return $this->hasMany(TicketHistory::class)->orderBy('created_at', 'asc');
     }
 
-    // --- RELASI YANG SUDAH ADA ---
-
-    // Tiket dibuat oleh user
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    // Tiket ditangani teknisi
     public function technician(): BelongsTo
     {
         return $this->belongsTo(User::class, 'technician_id');
     }
 
-    // Jika ada tabel team
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'team_id');
     }
 
-    public function opd()
+    public function opd(): BelongsTo
     {
         return $this->belongsTo(Opd::class, 'opd_id');
     }

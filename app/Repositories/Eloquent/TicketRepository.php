@@ -2,12 +2,15 @@
 
 namespace App\Repositories\Eloquent;
 
+use Carbon\Carbon;
 use App\Models\Ticket;
 use App\Models\TicketHistory;
 use App\Models\Subcategory;
+use App\Models\Sla;
 use App\Repositories\Interfaces\TicketRepositoryInterface;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+
 
 class TicketRepository implements TicketRepositoryInterface
 {
@@ -23,7 +26,9 @@ class TicketRepository implements TicketRepositoryInterface
     /** Mengambil detail tiket beserta semua relasinya */
     public function getById($id)
     {
-        return Ticket::with(['user', 'opd', 'team', 'subcategory', 'technician', 'histories.user'])->findOrFail($id);
+        return $this->ticket->with([
+            'user', 'opd', 'subcategory', 'team', 'technician', 'histories.user'
+        ])->findOrFail($id);
     }
 
     /** Mengambil riwayat status tiket untuk timeline (Progres Pengerjaan) */
@@ -56,9 +61,9 @@ class TicketRepository implements TicketRepositoryInterface
         }
 
         return [
-            'total' => (clone $query)->count(),
-            'baru' => (clone $query)->where('status', Ticket::STATUS_BARU)->count(),
-            'proses' => (clone $query)->where('status', Ticket::STATUS_PROSES)->count(),
+            'total'   => (clone $query)->count(),
+            'baru'    => (clone $query)->where('status', Ticket::STATUS_BARU)->count(),
+            'proses'  => (clone $query)->where('status', Ticket::STATUS_PROSES)->count(),
             'pending' => (clone $query)->where('status', Ticket::STATUS_PENDING)->count(),
             'selesai' => (clone $query)->where('status', Ticket::STATUS_SELESAI)->count(),
         ];
@@ -68,19 +73,20 @@ class TicketRepository implements TicketRepositoryInterface
     public function logStatusChange($ticketId, $status, $note = null, $image = null)
     {
         return TicketHistory::create([
-            'ticket_id' => $ticketId,
-            'user_id' => auth()->id(),
-            'status' => $status,
+            'ticket_id'    => $ticketId,
+            'user_id'      => auth()->id(),
+            'status'       => $status,
             'status_label' => match ($status) {
                 Ticket::STATUS_BARU => 'Laporan Terkirim',
                 Ticket::STATUS_PROSES => 'Laporan Diteruskan ke Tim Teknisi',
                 Ticket::STATUS_PENDING => 'Laporan Ditunda (Pending)',
                 Ticket::STATUS_WAITING_CONFIRMATION => 'Menunggu Konfirmasi Client',
                 Ticket::STATUS_SELESAI => 'Laporan Telah Selesai Dikerjakan',
+                'Overdue' => 'Tiket Melewati Batas Waktu Penyelesaian',
                 default => $status,
             },
-            'note' => $note,
-            'image' => $image,
+            'note'         => $note,
+            'image'        => $image,
         ]);
     }
 
@@ -94,25 +100,24 @@ class TicketRepository implements TicketRepositoryInterface
             $sub = Subcategory::findOrFail($data['subcategory_id']);
             $ticketNumber = 'TK-' . date('Ymd') . '-' . strtoupper(Str::random(5));
 
-            // Jika Client: Ambil OPD dari Profil. Jika Helpdesk: Ambil dari input pilihan OPD
             $opdId = ($source === 'Client') ? $user->opd_id : ($data['opd_id'] ?? null);
 
             $ticket = $this->ticket->create([
-                'no_tiket' => $ticketNumber,
-                'user_id' => $user->id,
-                'opd_id' => $opdId,
+                'no_tiket'       => $ticketNumber,
+                'user_id'        => $user->id,
+                'opd_id'         => $opdId,
                 'subcategory_id' => $sub->id,
-                'team_id' => $sub->team_id,
-                'title' => $data['title'],
-                'description' => $data['description'],
-                'attachment' => $data['attachment'] ?? null,
-                'source' => $source,
-                'status' => Ticket::STATUS_BARU,
-                'priority' => 'low',
+                'team_id'        => $sub->team_id,
+                'title'          => $data['title'],
+                'description'    => $data['description'],
+                'attachment'     => $data['attachment'] ?? null,
+                'source'         => $source,
+                'status'         => Ticket::STATUS_BARU,
+                'priority'       => 'low',
+                'deadline'       => null,
             ]);
 
             $this->logStatusChange($ticket->id, Ticket::STATUS_BARU, "Laporan dibuat melalui $source.");
-
             return $ticket;
         });
     }
@@ -129,16 +134,13 @@ class TicketRepository implements TicketRepositoryInterface
     /** Konfirmasi penyelesaian tiket oleh Client */
     public function confirmByClient($id)
     {
-        $ticket = Ticket::findOrFail($id);
-        $ticket->update(['status' => 'Selesai']); // Pastikan 'Selesai' huruf besar/kecilnya sama dengan Database
+        return DB::transaction(function () use ($id) {
+            $ticket = $this->ticket->findOrFail($id);
+            $ticket->update(['status' => Ticket::STATUS_SELESAI]);
 
-        // Simpan history
-        return TicketHistory::create([
-            'ticket_id' => $id,
-            'user_id' => auth()->id(),
-            'status' => 'Selesai',
-            'note' => 'Tiket telah dikonfirmasi selesai oleh pelapor.'
-        ]);
+            $this->logStatusChange($id, Ticket::STATUS_SELESAI, "Tiket telah dikonfirmasi selesai oleh pelapor.");
+            return $ticket;
+        });
     }
 
     // --- KATIM (TEAM LEADER) ---
@@ -152,19 +154,29 @@ class TicketRepository implements TicketRepositoryInterface
             ->get();
     }
 
-    /** Katim validasi tiket, set prioritas, dan kirim ke antrean teknisi */
+    /** Katim memvalidasi, set prioritas, dan menghitung deadline otomatis sesuai SLA */
     public function validateAndAssign($id, array $data)
     {
         return DB::transaction(function () use ($id, $data) {
             $ticket = $this->getById($id);
+
+            // Mencari SLA berdasarkan prioritas yang dipilih
+            $sla = Sla::where('priority', $data['priority'])->first();
+            $deadline = null;
+            if ($sla) {
+                $hours = $sla->resolution_time / 60;
+                $deadline = Carbon::now()->addHours($hours);
+            }
+
             $ticket->update([
-                'priority' => $data['priority'],
-                'team_id' => $data['team_id'],
-                'status' => Ticket::STATUS_PROSES,
-                'technician_id' => null
+                'priority'      => $data['priority'],
+                'team_id'       => $data['team_id'] ?? $ticket->team_id,
+                'status'        => Ticket::STATUS_PROSES,
+                'technician_id' => null,
+                'deadline'      => $deadline
             ]);
 
-            $this->logStatusChange($id, Ticket::STATUS_PROSES, $data['note'] ?? "Laporan divalidasi oleh Katim.");
+            $this->logStatusChange($id, Ticket::STATUS_PROSES, $data['note'] ?? "Divalidasi Katim. Prioritas: " . $data['priority'] . " | Deadline SLA: " . $deadline);
             return $ticket;
         });
     }
@@ -187,10 +199,10 @@ class TicketRepository implements TicketRepositoryInterface
         return DB::transaction(function () use ($id, $newTeamId, $reason) {
             $ticket = $this->getById($id);
             $ticket->update([
-                'team_id' => $newTeamId,
+                'team_id'       => $newTeamId,
                 'technician_id' => null,
-                'status' => Ticket::STATUS_BARU,
-                'priority' => 'low'
+                'status'        => Ticket::STATUS_BARU,
+                'priority'      => 'low'
             ]);
 
             $this->logStatusChange($id, Ticket::STATUS_BARU, "Dialihkan ke tim lain: " . $reason);
@@ -200,9 +212,8 @@ class TicketRepository implements TicketRepositoryInterface
 
     public function getHistoryByTeam($teamId)
     {
-        // Lebih bersih dan tidak merah lagi
-        return Ticket::where('team_id', $teamId)
-            ->where('status', 'Selesai')
+        return $this->ticket->where('team_id', $teamId)
+            ->where('status', Ticket::STATUS_SELESAI)
             ->latest()
             ->get();
     }
@@ -242,7 +253,7 @@ class TicketRepository implements TicketRepositoryInterface
 
             $ticket->update([
                 'technician_id' => auth()->id(),
-                'status' => Ticket::STATUS_PROSES
+                'status'        => Ticket::STATUS_PROSES
             ]);
 
             $this->logStatusChange($id, Ticket::STATUS_PROSES, "Tiket diklaim oleh teknisi: " . auth()->user()->name);
@@ -253,19 +264,16 @@ class TicketRepository implements TicketRepositoryInterface
     /** Teknisi menyelesaikan pekerjaan dengan bukti gambar */
     public function completeWork($id, array $data)
     {
-        $ticket = Ticket::findOrFail($id);
-
-        // Gunakan konstanta agar MATCH di logStatusChange berhasil
+        $ticket = $this->ticket->findOrFail($id);
         $statusMenunggu = Ticket::STATUS_WAITING_CONFIRMATION;
 
         $ticket->update([
-            'status' => $statusMenunggu,
-            'attachment' => $data['image'] ?? $ticket->attachment,
-            'repair_note' => $data['repair_note'] ?? null,
-            'completed_at' => now(),
+            'status'       => $statusMenunggu,
+            'attachment'   => $data['image'] ?? $ticket->attachment,
+            'repair_note'  => $data['repair_note'] ?? null,
+            'completed_at' => Carbon::now(),
         ]);
 
-        // Kirim image ke logStatusChange jika ingin bukti tampil di timeline
         $this->logStatusChange($id, $statusMenunggu, $data['repair_note'], $data['image'] ?? null);
 
         return $ticket;
@@ -273,19 +281,20 @@ class TicketRepository implements TicketRepositoryInterface
 
     public function getCompletedTicketsByUser($userId)
     {
-        // Langsung panggil Class Ticket-nya, tidak perlu pakai $this->model
-        return Ticket::where('technician_id', $userId)
-            ->where('status', 'Selesai')
+        return $this->ticket->where('technician_id', $userId)
+            ->where('status', Ticket::STATUS_SELESAI)
             ->latest()
             ->get();
     }
 
-    // --- ADMIN / MONITORING ---
+    // --- ADMIN & MONITORING ---
 
     /** Monitoring seluruh tiket di sistem (Super Admin) */
     public function getAllTickets()
     {
-        return $this->ticket->with(['user', 'opd', 'subcategory', 'team', 'technician'])->latest()->get();
+        return $this->ticket->with(['user', 'opd', 'subcategory', 'team', 'technician'])
+            ->latest()
+            ->get();
     }
 
     /** Pencarian dan filter tiket berdasarkan parameter tertentu */
@@ -296,7 +305,7 @@ class TicketRepository implements TicketRepositoryInterface
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('no_tiket', 'like', "%{$search}%")
-                        ->orWhere('title', 'like', "%{$search}%");
+                      ->orWhere('title', 'like', "%{$search}%");
                 });
             })
             ->when($filters['status'] ?? null, fn($q, $s) => $q->where('status', $s))
@@ -307,27 +316,6 @@ class TicketRepository implements TicketRepositoryInterface
             ->withQueryString();
     }
 
-    /** Menghapus tiket (Soft Delete) */
-    public function delete($id)
-    {
-        return $this->getById($id)->delete();
-    }
-
-    /** Mengembalikan tiket yang dihapus */
-    public function restore($id)
-    {
-        return $this->ticket->withTrashed()->findOrFail($id)->restore();
-    }
-
-    /** Update data dasar tiket */
-    public function update($id, array $data)
-    {
-        $ticket = $this->getById($id);
-        $ticket->update($data);
-        return $ticket;
-    }
-
-    /** Mengambil tiket prioritas tinggi untuk widget perhatian khusus */
     public function getUrgentTickets($perPage = 5)
     {
         return $this->ticket->with(['user', 'team', 'opd'])
@@ -337,12 +325,80 @@ class TicketRepository implements TicketRepositoryInterface
             ->paginate($perPage);
     }
 
-    /** Mengambil data jumlah tiket bulanan untuk Grafik/Chart */
+    public function delete($id)
+    {
+        return $this->getById($id)->delete();
+    }
+
+    public function restore($id)
+    {
+        return $this->ticket->withTrashed()->findOrFail($id)->restore();
+    }
+
+    public function update($id, array $data)
+    {
+        $ticket = $this->getById($id);
+        $ticket->update($data);
+        return $ticket;
+    }
+
     public function getMonthlyStats()
     {
         return $this->ticket->selectRaw('MONTH(created_at) as month, COUNT(*) as total')
             ->groupBy('month')
             ->orderBy('month')
             ->get();
+    }
+
+    // --- FUNGSI SLA (LOGIKA & AUTO-CLOSE) ---
+
+    /** Memeriksa apakah tiket telah melewati waktu tenggat (Overdue) */
+    public function checkOverdueTickets()
+    {
+        $count = 0;
+
+        // Menggunakan chunk untuk mencegah memori penuh pada data besar
+        $this->ticket->where('status', '!=', Ticket::STATUS_SELESAI)
+            ->whereNotNull('deadline')
+            ->where('deadline', '<', Carbon::now())
+            ->chunk(100, function ($overdueTickets) use (&$count) {
+                foreach ($overdueTickets as $ticket) {
+                    /** @var \App\Models\Ticket $ticket */
+                    $ticket->update(['status' => Ticket::STATUS_OVERDUE]);
+                    $this->logStatusChange(
+                        $ticket->id, 
+                        Ticket::STATUS_OVERDUE, 
+                        "Tiket melewati batas waktu penyelesaian (SLA Breach)."
+                    );
+                    $count++;
+                }
+            });
+
+        return $count;
+    }
+
+    /** Menutup tiket secara otomatis jika client tidak konfirmasi setelah 1x24 Jam */
+    public function autoCloseTickets()
+    {
+        // Menggunakan konstanta dari Model Ticket
+        $tickets = $this->ticket->where('status', Ticket::STATUS_WAITING_CONFIRMATION)
+            ->where('updated_at', '<', Carbon::now()->subDay())
+            ->get();
+
+        foreach ($tickets as $ticket) {
+            /** @var \App\Models\Ticket $ticket */
+            $ticket->update([
+                'status'       => Ticket::STATUS_SELESAI,
+                'completed_at' => Carbon::now()
+            ]);
+            
+            $this->logStatusChange(
+                $ticket->id, 
+                Ticket::STATUS_SELESAI, 
+                "Ditutup otomatis oleh sistem karena melebihi batas waktu konfirmasi 1x24 jam."
+            );
+        }
+
+        return $tickets->count();
     }
 }

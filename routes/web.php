@@ -38,19 +38,21 @@ Route::middleware(['auth'])->group(function () {
 
     // --- GRUP ADMIN (Monitoring & Management) ---
     Route::prefix('admin')->middleware('role:Admin')->name('admin.')->group(function () {
-        Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
-        Route::get('/monitoring-ticket', [Admin\TicketController::class, 'monitoring'])->name('monitoring');
+    Route::get('/monitoring-ticket', [Admin\TicketController::class, 'monitoring'])->name('monitoring');
 
-        Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('tickets');
-        Route::get('/tickets/history', [Admin\TicketController::class, 'history'])->name('tickets.history');
+    Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('tickets');
+    Route::get('/tickets/history', [Admin\TicketController::class, 'history'])->name('tickets.history');
 
-        Route::resource('users', Admin\UserController::class);
-        Route::resource('roles', Admin\RolePermissionController::class);
-        Route::resource('opd', Admin\OpdController::class);
-        Route::post('/permissions/store', [Admin\RolePermissionController::class, 'storePermission'])->name('permissions.store');
-        Route::delete('/permissions/{id}', [Admin\RolePermissionController::class, 'destroyPermission'])->name('permissions.destroy');
-    });
+    Route::resource('users', Admin\UserController::class);
+    Route::resource('roles', Admin\RolePermissionController::class);
+    Route::get('/sla', [Admin\SlaController::class, 'index'])->name('sla.index');
+    Route::post('/sla', [Admin\SlaController::class, 'store'])->name('sla.store');
+    Route::resource('opd', Admin\OpdController::class);
+    Route::post('/permissions/store', [Admin\RolePermissionController::class, 'storePermission'])->name('permissions.store');
+    Route::delete('/permissions/{id}', [Admin\RolePermissionController::class, 'destroyPermission'])->name('permissions.destroy');
+});
 
     // --- GRUP HELPDESK (Internal Kominfo) ---
     Route::prefix('helpdesk')->middleware('role:Helpdesk')->name('helpdesk.')->group(function () {
