@@ -53,7 +53,7 @@ const handleConfirm = () => {
                 </template>
             </TicketInfoCard>
 
-            <div v-if="ticket.status === 'Menunggu Konfirmasi'" class="mt-6">
+            <div v-if="ticket.status === 'Menunggu Konfirmasi' || ticket.status === 'waiting_confirmation'" class="mt-6">
                 <button @click="handleConfirm" class="bg-green-500 text-white px-8 py-2 rounded-md font-bold shadow-md hover:bg-green-600 transition-all uppercase text-sm">
                     Konfirmasi Selesai
                 </button>

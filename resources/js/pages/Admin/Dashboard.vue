@@ -1,68 +1,70 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import AppLayout from '@/layouts/app/AppSidebarLayout.vue'; // Mengambil template layout utama (sidebar + navbar)
-import { Head, Link } from '@inertiajs/vue3'; // Head untuk judul browser, Link untuk navigasi tanpa reload
-import type { BreadcrumbItem } from '@/types'; // Import tipe data untuk navigasi breadcrumb
-import VueApexCharts from 'vue3-apexcharts'; // Library untuk menampilkan grafik interaktif
+import { ref, computed } from 'vue';
+import AppLayout from '@/layouts/app/AppSidebarLayout.vue'; 
+import { Head, Link } from '@inertiajs/vue3'; 
+import type { BreadcrumbItem } from '@/types'; 
+import VueApexCharts from 'vue3-apexcharts'; 
 
-// Konfigurasi navigasi breadcrumb di bagian atas halaman
 const breadcrumbs: BreadcrumbItem[] = [
     { title: '', href: '/admin/dashboard' },
 ];
 
 // --- DATA CONTRACT (TypeScript Interface) ---
-// Menentukan struktur data yang dikirim dari Controller agar tidak ada error "garis merah"
 interface DashboardProps {
     stats: {
-        total: number;   // Total semua tiket
-        baru: number;    // Tiket status baru
-        selesai: number; // Tiket status selesai
-        pending: number; // Tiket status dipending
+        total: number;
+        baru: number;
+        selesai: number;
+        pending: number;
+    };
+    // Tambahkan chartData agar bisa mengambil data dari Laravel/Controller
+    chartData?: {
+        categories: string[];
+        data: number[];
     };
     urgentTickets: {
-        data: any[];     // Array isi data tiket hasil paginate
-        links: any[];    // Array navigasi pagination (1, 2, 3, Next, Prev)
+        data: any[];
+        links: any[];
     };
 }
 
-// Menghubungkan data yang dikirim dari Laravel (Controller) ke Vue
 const props = defineProps<DashboardProps>();
 
-// --- GRAPH CONFIGURATION (ApexCharts) ---
-// Pengaturan tampilan grafik batang
-const chartOptions = ref({
+// --- GRAPH CONFIGURATION ---
+// Menggunakan computed agar data grafik menyesuaikan dengan props yang dikirim dari Controller
+const chartOptions = computed(() => ({
     chart: {
         id: 'ticket-chart',
-        toolbar: { show: false }, // Menyembunyikan menu download di pojok kanan grafik
-        fontFamily: 'Inter, sans-serif', // Menyamakan font dengan aplikasi
+        toolbar: { show: false },
+        fontFamily: 'Inter, sans-serif',
     },
-    colors: ['#3b82f6'], // Warna biru utama untuk batang grafik
+    colors: ['#3b82f6'],
     plotOptions: {
         bar: {
-            borderRadius: 4, // Membuat ujung batang grafik agak bulat (tidak kotak kaku)
-            columnWidth: '50%', // Mengatur ketebalan batang grafik
+            borderRadius: 4,
+            columnWidth: '50%',
         }
     },
-    dataLabels: { enabled: false }, // Menyembunyikan angka langsung di atas batang
+    dataLabels: { enabled: false },
     xaxis: {
-        categories: ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'], // Label bulan pada sumbu X
-        axisBorder: { show: false }, // Menyembunyikan garis pinggir bawah
+        categories: props.chartData?.categories || ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+        axisBorder: { show: false },
     },
     yaxis: {
         min: 0,
-        max: 500, // Rentang angka maksimal pada sumbu Y
-        tickAmount: 5, // Jumlah pembagian garis horizontal
+        // Y-axis max menyesuaikan data tertinggi + 50
+        max: props.chartData?.data ? Math.max(...props.chartData.data) + 50 : 500,
+        tickAmount: 5,
     },
     grid: {
-        borderColor: '#f1f1f1', // Warna garis halus di latar belakang grafik
+        borderColor: '#f1f1f1',
     }
-});
+}));
 
-// Data angka yang ditampilkan di dalam grafik
-const chartSeries = ref([
+const chartSeries = computed(() => [
     {
         name: 'Tickets',
-        data: [180, 250, 120, 300, 420, 180, 110] // Angka tinggi rendahnya grafik
+        data: props.chartData?.data || [180, 250, 120, 300, 420, 180, 110]
     }
 ]);
 </script>
@@ -116,16 +118,24 @@ const chartSeries = ref([
 
                     <div class="divide-y divide-gray-50">
                         <div v-for="ticket in urgentTickets.data" :key="ticket.id" 
-                             class="py-4 flex justify-between items-center hover:bg-blue-50/50 px-3 rounded-xl transition duration-200">
+                            class="py-4 flex justify-between items-center hover:bg-blue-50/50 px-3 rounded-xl transition duration-200">
                             <div class="flex gap-4 items-center">
                                 <span class="text-xs font-mono text-gray-400 font-bold">#{{ ticket.id }}</span>
                                 <div>
                                     <p class="font-bold text-slate-800 text-sm">{{ ticket.title }}</p>
-                                    <p class="text-[10px] text-gray-400 mt-1 uppercase font-semibold italic">Update 1 Jam yang lalu</p>
+                                    <p class="text-[10px] text-gray-400 mt-1 uppercase font-semibold italic">
+                                        Update: {{ ticket.updated_at ? new Date(ticket.updated_at).toLocaleDateString('id-ID') : 'Baru Diperbarui' }}
+                                    </p>
                                 </div>
                             </div>
-                            <span class="bg-red-600 text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm shadow-red-200">
-                                Tinggi
+                            
+                            <span class="text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm"
+                                :class="{
+                                    'bg-red-600 shadow-red-200': ticket.priority === 'Tinggi' || ticket.priority === 'High',
+                                    'bg-yellow-500 shadow-yellow-200': ticket.priority === 'Sedang' || ticket.priority === 'Medium',
+                                    'bg-blue-500 shadow-blue-200': ticket.priority === 'Rendah' || ticket.priority === 'Low'
+                                }">
+                                {{ ticket.priority || 'Tinggi' }}
                             </span>
                         </div>
 
@@ -142,7 +152,7 @@ const chartSeries = ref([
                                 v-html="link.label"
                                 class="px-3 py-1.5 text-xs font-bold rounded-lg border transition-all duration-200"
                                 :class="link.active 
-                                    ? 'bg-blue-600 text-white border-blue-600 shadow-md' // Style jika halaman aktif
+                                    ? 'bg-blue-600 text-white border-blue-600 shadow-md' 
                                     : 'bg-white text-gray-500 border-gray-200 hover:border-blue-400 hover:text-blue-600'" 
                             />
                             <span v-else v-html="link.label" class="px-3 py-1.5 text-xs text-gray-300 border border-transparent"></span>

@@ -17,7 +17,7 @@ class Ticket extends Model
     public const STATUS_PENDING = 'pending';
     public const STATUS_WAITING_CONFIRMATION = 'waiting_confirmation';
     public const STATUS_SELESAI = 'selesai';
-    public const STATUS_OVERDUE = 'Overdue'; // <--- Tambahkan baris ini
+    public const STATUS_OVERDUE = 'Overdue'; 
 
     protected $table = 'tickets'; // Pastikan nama tabel benar
 

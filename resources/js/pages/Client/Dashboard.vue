@@ -136,7 +136,7 @@ const getStatusTheme = (status: string) => {
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-right">
-                                    <Link :href="`/tickets/${ticket.id}`" class="text-blue-600 hover:bg-blue-100 p-2 rounded-lg inline-block transition-all">
+                                    <Link :href="`/client/tickets/${ticket.id}`" class="text-blue-600 hover:bg-blue-100 p-2 rounded-lg inline-block transition-all">
                                         <ChevronRight class="w-4 h-4" />
                                     </Link>
                                 </td>

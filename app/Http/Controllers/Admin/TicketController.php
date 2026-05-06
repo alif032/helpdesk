@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Repositories\Interfaces\TicketRepositoryInterface;
 use App\Repositories\Interfaces\SlaRepositoryInterface;
+use App\Models\Opd;
+use App\Models\Sla;
+use App\Models\Ticket;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -29,9 +32,22 @@ class TicketController extends Controller
      */
     public function monitoring()
     {
+        // Ambil data secara dinamis dari database
+        $opds = Opd::all();
+        $slas = Sla::all();
+        $statuses = ['Baru', 'Diproses', 'Selesai', 'Pending', 'Overdue'];
+
+        // Ambil data tiket
+        $tickets = $this->ticketRepository->getAllTickets();
+
+        // TAMBAHKAN BARIS INI: Pastikan relasi OPD dan Histories terbaca
+        $tickets->loadMissing(['user.opd', 'histories.user', 'subcategory.team']);
+
         return Inertia::render('Admin/Monitoring', [
-            // Gunakan getAllTickets() sesuai dengan yang dideklarasikan di Interface
-            'tickets' => $this->ticketRepository->getAllTickets() 
+            'tickets'  => $tickets,
+            'opds'     => $opds,
+            'slas'     => $slas,
+            'statuses' => $statuses,
         ]);
     }
 

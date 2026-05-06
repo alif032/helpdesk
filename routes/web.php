@@ -100,7 +100,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/tickets/{id}/process', [Katim\TicketController::class, 'process'])->middleware('can:ticket.handle.team')->name('tickets.process');
         Route::post('/tickets/{id}/pending', [Katim\TicketController::class, 'pending'])->middleware('can:ticket.handle.team')->name('tickets.pending');
     });
-
+    
     // --- GRUP TEKNISI ---
     Route::prefix('teknisi')->middleware('role:Teknisi')->name('teknisi.')->group(function () {
         Route::get('/dashboard', [Teknisi\DashboardController::class, 'index'])->name('dashboard');
