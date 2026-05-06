@@ -110,56 +110,72 @@ const chartSeries = computed(() => [
                     </div>
                 </div>
 
-                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                    <div class="flex items-center gap-2 font-bold text-gray-800 mb-6 border-b pb-4">
-                        <span class="text-xl">📑</span>
-                        <h4 class="text-lg">Tiket yang Membutuhkan Perhatian</h4>
-                    </div>
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between h-[450px]">
+                    <div>
+                        <div class="flex items-center gap-2 font-bold text-gray-800 mb-6 border-b pb-4">
+                            <span class="text-xl">📑</span>
+                            <h4 class="text-lg">Tiket yang Membutuhkan Perhatian</h4>
+                        </div>
 
-                    <div class="divide-y divide-gray-50">
-                        <div v-for="ticket in urgentTickets.data" :key="ticket.id" 
-                            class="py-4 flex justify-between items-center hover:bg-blue-50/50 px-3 rounded-xl transition duration-200">
-                            <div class="flex gap-4 items-center">
-                                <span class="text-xs font-mono text-gray-400 font-bold">#{{ ticket.id }}</span>
-                                <div>
-                                    <p class="font-bold text-slate-800 text-sm">{{ ticket.title }}</p>
-                                    <p class="text-[10px] text-gray-400 mt-1 uppercase font-semibold italic">
-                                        Update: {{ ticket.updated_at ? new Date(ticket.updated_at).toLocaleDateString('id-ID') : 'Baru Diperbarui' }}
-                                    </p>
+                        <div class="divide-y divide-gray-100">
+                            <div v-for="ticket in urgentTickets.data" :key="ticket.id" 
+                                class="py-4 flex justify-between items-center px-3 hover:bg-gray-50/50 rounded-xl transition duration-200">
+                                <div class="flex gap-4 items-center">
+                                    <span class="text-xs font-mono text-gray-400 font-bold">#{{ ticket.id }}</span>
+                                    <div>
+                                        <p class="font-bold text-slate-800 text-sm">{{ ticket.title }}</p>
+                                        <p class="text-[10px] text-gray-400 mt-1 uppercase font-semibold italic">
+                                            Update: {{ ticket.updated_at ? new Date(ticket.updated_at).toLocaleDateString('id-ID') : 'Baru Diperbarui' }}
+                                        </p>
+                                    </div>
                                 </div>
+                                
+                                <span class="text-white px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider shadow-sm bg-red-600 shadow-red-100">
+                                    HIGH
+                                </span>
                             </div>
-                            
-                            <span class="text-white px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm"
-                                :class="{
-                                    'bg-red-600 shadow-red-200': ticket.priority === 'Tinggi' || ticket.priority === 'High',
-                                    'bg-yellow-500 shadow-yellow-200': ticket.priority === 'Sedang' || ticket.priority === 'Medium',
-                                    'bg-blue-500 shadow-blue-200': ticket.priority === 'Rendah' || ticket.priority === 'Low'
-                                }">
-                                {{ ticket.priority || 'Tinggi' }}
-                            </span>
-                        </div>
 
-                        <div v-if="urgentTickets.data.length === 0" class="text-center py-10 text-gray-400 italic">
-                            Belum ada tiket mendesak.
+                            <div v-if="urgentTickets.data.length === 0" class="text-center py-10 text-gray-400 italic">
+                                Belum ada tiket mendesak.
+                            </div>
                         </div>
                     </div>
 
-                    <div class="mt-8 flex justify-end items-center gap-2">
-                        <template v-for="(link, index) in urgentTickets.links" :key="index">
-                            <Link 
-                                v-if="link.url" 
-                                :href="link.url" 
-                                v-html="link.label"
-                                class="px-3 py-1.5 text-xs font-bold rounded-lg border transition-all duration-200"
-                                :class="link.active 
-                                    ? 'bg-blue-600 text-white border-blue-600 shadow-md' 
-                                    : 'bg-white text-gray-500 border-gray-200 hover:border-blue-400 hover:text-blue-600'" 
-                            />
-                            <span v-else v-html="link.label" class="px-3 py-1.5 text-xs text-gray-300 border border-transparent"></span>
-                        </template>
+                    <div v-if="urgentTickets.links && urgentTickets.links.length > 2" 
+                        class="mt-6 border-t border-gray-100 pt-4 flex justify-center md:justify-end items-center text-sm text-gray-500">
+                        <div class="flex items-center gap-2.5">
+                            
+                            <template v-for="(link, index) in [urgentTickets.links[0]]" :key="'prev-' + index">
+                                <Link v-if="link.url" :href="link.url" class="text-slate-600 hover:text-blue-600 font-bold text-base">
+                                    &laquo;
+                                </Link>
+                                <span v-else class="text-gray-300 cursor-not-allowed text-base">&laquo;</span>
+                            </template>
+
+                            <div class="flex items-center gap-1.5">
+                                <template v-for="(link, index) in urgentTickets.links.slice(1, -1)" :key="'page-' + index">
+                                    <Link v-if="link.url && !link.active" :href="link.url" class="text-slate-400 hover:text-blue-600 font-medium">
+                                        {{ link.label }}
+                                    </Link>
+                                    <span v-else-if="link.active" class="text-slate-950 font-extrabold">
+                                        {{ link.label }}
+                                    </span>
+                                    <span v-else class="text-slate-400">{{ link.label }}</span>
+
+                                    <span v-if="index < urgentTickets.links.slice(1, -1).length - 1" class="text-gray-300 select-none">|</span>
+                                </template>
+                            </div>
+
+                            <template v-for="(link, index) in [urgentTickets.links[urgentTickets.links.length - 1]]" :key="'next-' + index">
+                                <Link v-if="link.url" :href="link.url" class="text-slate-600 hover:text-blue-600 font-bold text-base">
+                                    &raquo;
+                                </Link>
+                                <span v-else class="text-gray-300 cursor-not-allowed text-base">&raquo;</span>
+                            </template>
+
+                        </div>
                     </div>
                 </div>
-
             </div>
         </div>
     </AppLayout>
