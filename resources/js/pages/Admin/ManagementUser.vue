@@ -14,7 +14,7 @@ const props = defineProps({
 // Menggunakan filter pencarian dari server
 const searchQuery = ref(props.filters?.search || '');
 
-// Fungsi untuk melakukan debouncing pencarian agar server tidak terlalu terbebani
+// Fungsi untuk melakukan debouncing pencarian
 let timeout = null;
 watch(searchQuery, (newVal) => {
     clearTimeout(timeout);
@@ -35,6 +35,18 @@ const filteredUsers = computed(() => {
 
 const showModal = ref(false);
 const showEditModal = ref(false);
+
+// State untuk pop-up sukses
+const showSuccessModal = ref(false);
+const successMessage = ref('');
+
+// --- STATE MODAL BARU ---
+const showIncompleteModal = ref(false);     
+const showCancelConfirmModal = ref(false);  
+const showDeleteConfirmModal = ref(false);  
+const cancelType = ref(''); // Mengetahui apakah membatalkan tambah atau edit
+const deleteConfirmName = ref('');
+const userToDelete = ref(null);
 
 const form = useForm({
     name: '',
@@ -72,10 +84,61 @@ const openEditModal = (user) => {
     showEditModal.value = true;
 };
 
-// Menghapus pengguna
-const deleteUser = (id) => {
-    if (confirm('Apakah Anda yakin ingin menghapus user ini?')) {
-        router.delete(`/admin/users/${id}`);
+// --- LOGIKA VALIDASI SEBELUM SIMPAN ---
+const validateAndSubmit = () => {
+    if (!form.name || !form.email || !form.opd_id || !form.role || !form.password) {
+        showIncompleteModal.value = true;
+        return;
+    }
+    submit();
+};
+
+const validateAndUpdate = () => {
+    if (!editForm.name || !editForm.email || !editForm.opd_id || !editForm.role) {
+        showIncompleteModal.value = true;
+        return;
+    }
+    updateSubmit();
+};
+
+// --- LOGIKA BATAL ---
+const triggerCancelAdd = () => {
+    cancelType.value = 'add';
+    showCancelConfirmModal.value = true;
+};
+
+const triggerCancelEdit = () => {
+    cancelType.value = 'edit';
+    showCancelConfirmModal.value = true;
+};
+
+const confirmCancel = () => {
+    if (cancelType.value === 'add') {
+        showModal.value = false;
+        form.reset();
+    } else {
+        showEditModal.value = false;
+        editForm.reset();
+    }
+    showCancelConfirmModal.value = false;
+};
+
+// --- LOGIKA HAPUS ---
+const openDeleteModal = (user) => {
+    userToDelete.value = user;
+    deleteConfirmName.value = '';
+    showDeleteConfirmModal.value = true;
+};
+
+const confirmDelete = () => {
+    if (deleteConfirmName.value === userToDelete.value.name) {
+        router.delete(`/admin/users/${userToDelete.value.id}`, {
+            onSuccess: () => {
+                showDeleteConfirmModal.value = false;
+            }
+        });
+    } else {
+        alert('Konfirmasi nama user tidak sesuai!');
     }
 };
 
@@ -85,7 +148,8 @@ const submit = () => {
         onSuccess: () => {
             showModal.value = false;
             form.reset();
-            alert('User berhasil ditambahkan!');
+            successMessage.value = 'User berhasil ditambahkan ke sistem. Data pengguna baru telah tersimpan.';
+            showSuccessModal.value = true;
         },
         onError: (err) => {
             console.error(err);
@@ -101,7 +165,8 @@ const updateSubmit = () => {
     editForm.put(`/admin/users/${editForm.id}`, {
         onSuccess: () => {
             showEditModal.value = false; 
-            alert('Data berhasil diperbarui!'); 
+            successMessage.value = 'Akun berhasil diperbarui. Data pengguna telah tersimpan.'; 
+            showSuccessModal.value = true;
         },
         onError: (err) => {
             console.error(err);
@@ -171,7 +236,7 @@ const updateSubmit = () => {
                                 <td class="p-3 text-center">
                                     <div class="flex justify-center gap-3">
                                         <button @click="openEditModal(user)" class="text-blue-500 hover:text-blue-700 font-bold">✎</button>
-                                        <button @click="deleteUser(user.id)" class="text-red-500 hover:text-red-700 font-bold">🗑</button>
+                                        <button @click="openDeleteModal(user)" class="text-red-500 hover:text-red-700 font-bold">🗑</button>
                                     </div>
                                 </td>
                             </tr>
@@ -205,158 +270,261 @@ const updateSubmit = () => {
             </div>
         </div>
 
-        <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div class="bg-white rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden">
-                <div class="bg-slate-600 p-4 text-white font-bold flex items-center">
-                    <span class="flex-1 text-center pl-6">Tambah Pengguna Baru</span>
-                    <button @click="showModal = false" class="text-white hover:text-gray-200">✕</button>
-                </div>
-
-                <form @submit.prevent="submit" class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Nama Lengkap</label>
-                        <input v-model="form.name" class="col-span-3 border p-2 rounded w-full" placeholder="Contoh: Rania" required>
+        <Teleport to="body">
+            <div v-if="showModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                <div class="bg-white rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden">
+                    <div class="bg-slate-600 p-4 text-white font-bold flex items-center">
+                        <span class="flex-1 text-center pl-6">Tambah Pengguna Baru</span>
+                        <button @click="triggerCancelAdd" class="text-white hover:text-gray-200">✕</button>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Nama OPD</label>
-                        <select v-model="form.opd_id" class="col-span-3 border p-2 rounded bg-white w-full" required>
-                            <option value="" disabled>-- Pilih OPD --</option>
-                            <option v-for="opd in opds" :key="opd.id" :value="opd.id">
-                                {{ opd.name }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Email</label>
-                        <input v-model="form.email" type="email" class="col-span-3 border p-2 rounded w-full" required>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Password</label>
-                        <div class="col-span-3 flex items-center gap-2 w-full">
-                            <input v-model="form.password" type="password" class="flex-1 border p-2 rounded" required>
-                            <span class="font-bold text-sm">General</span>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Role</label>
-                        <select v-model="form.role" class="col-span-3 border p-2 rounded bg-white w-full" required>
-                            <option value="" disabled>-- Pilih Role --</option>
-                            <option v-for="role in roles" :key="role.id" :value="role.name">
-                                {{ role.name }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Bidang</label>
-                        <select v-model="form.team_id" class="col-span-3 border p-2 rounded w-full">
-                            <option value="">Pilih Bidang</option>
-                            <option v-for="team in teams" :key="team.id" :value="team.id">
-                                {{ team.name }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Status</label>
-                        <select v-model="form.status" class="col-span-3 border p-2 rounded w-full">
-                            <option value="Aktif">Aktif</option>
-                            <option value="Nonaktif">Nonaktif</option>
-                        </select>
-                    </div>
-
-                    <hr class="my-4">
-                    
-                    <div class="flex justify-end gap-3 mt-6">
-                        <button type="button" @click="showModal = false" class="px-6 py-2 bg-red-600 text-white font-bold rounded hover:bg-red-700 transition">
-                            Batal
-                        </button>
-                        <button type="submit" class="px-6 py-2 bg-blue-600 text-white font-bold rounded hover:bg-blue-700">
-                            Simpan
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <div v-if="showEditModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div class="bg-white rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden">
-                <div class="bg-slate-600 p-4 text-white font-bold flex justify-between items-center">
-                    <span>Edit Pengguna</span>
-                    <button @click="showEditModal = false" class="text-white hover:text-gray-200">✕</button>
-                </div>
-
-                <form @submit.prevent="updateSubmit" class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Nama Lengkap</label>
-                        <input v-model="editForm.name" class="col-span-3 border p-2 rounded w-full" required>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Nama OPD</label>
-                        <select v-model="editForm.opd_id" class="col-span-3 border p-2 rounded bg-white w-full" required>
-                            <option value="" disabled>-- Pilih OPD --</option>
-                            <option v-for="opd in opds" :key="opd.id" :value="opd.id">
-                                {{ opd.name }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Email</label>
-                        <input v-model="editForm.email" type="email" class="col-span-3 border p-2 rounded w-full" required>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Password</label>
-                        <div class="col-span-3">
-                            <input v-model="editForm.password" type="password" class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none" placeholder="...........................">
-                            <p class="text-[10px] text-slate-500 mt-1 italic">*Kosongkan jika tidak ingin mengubah password lama</p>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Role</label>
-                        <select v-model="editForm.role" class="col-span-3 border p-2 rounded bg-white w-full" required>
-                            <option value="" disabled>-- Pilih Role --</option>
-                            <option v-for="role in roles" :key="role.id" :value="role.name">
-                                {{ role.name }}
-                            </option>
-                        </select>
-                    </div>
-
-                    <div v-if="editForm.role === 'Katim' || editForm.role === 'Teknisi'" class="space-y-2">
-                        <p class="text-[11px] font-bold text-slate-800">Bidang akan muncul jika role Teknis</p>
+                    <form @submit.prevent="validateAndSubmit" class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
                         <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                            <label class="font-bold text-sm text-slate-700">Bidang</label>
-                            <select v-model="editForm.bidang" class="col-span-3 border p-2 rounded w-full">
-                                <option value="">Pilih Bidang</option>
-                                <option value="Infrastruktur">Infrastruktur</option>
-                                <option value="Persandian">Persandian</option>
-                                <option value="Aplikasi">Aplikasi</option>
+                            <label class="font-bold text-sm text-slate-700">Nama Lengkap</label>
+                            <input v-model="form.name" class="col-span-3 border p-2 rounded w-full" placeholder="Contoh: Rania" required>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Nama OPD</label>
+                            <select v-model="form.opd_id" class="col-span-3 border p-2 rounded bg-white w-full" required>
+                                <option value="" disabled>-- Pilih OPD --</option>
+                                <option v-for="opd in opds" :key="opd.id" :value="opd.id">
+                                    {{ opd.name }}
+                                </option>
                             </select>
                         </div>
-                    </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
-                        <label class="font-bold text-sm text-slate-700">Status</label>
-                        <select v-model="editForm.status" class="col-span-3 border p-2 rounded w-full">
-                            <option value="Aktif">Aktif</option>
-                            <option value="Nonaktif">Nonaktif</option>
-                        </select>
-                    </div>
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Email</label>
+                            <input v-model="form.email" type="email" class="col-span-3 border p-2 rounded w-full" required>
+                        </div>
 
-                    <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
-                        <button type="button" @click="showEditModal = false" class="px-6 py-2 bg-red-600 text-white font-bold rounded shadow hover:bg-red-700">Batal</button>
-                        <button type="submit" class="px-6 py-2 bg-blue-600 text-white font-bold rounded shadow hover:bg-blue-700">Simpan</button>
-                    </div>
-                </form>
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Password</label>
+                            <div class="col-span-3 flex items-center gap-2 w-full">
+                                <input v-model="form.password" type="password" class="flex-1 border p-2 rounded" required>
+                                <span class="font-bold text-sm">General</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Role</label>
+                            <select v-model="form.role" class="col-span-3 border p-2 rounded bg-white w-full" required>
+                                <option value="" disabled>-- Pilih Role --</option>
+                                <option v-for="role in roles" :key="role.id" :value="role.name">
+                                    {{ role.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Bidang</label>
+                            <select v-model="form.team_id" class="col-span-3 border p-2 rounded w-full">
+                                <option value="">Pilih Bidang</option>
+                                <option v-for="team in teams" :key="team.id" :value="team.id">
+                                    {{ team.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Status</label>
+                            <select v-model="form.status" class="col-span-3 border p-2 rounded w-full">
+                                <option value="Aktif">Aktif</option>
+                                <option value="Nonaktif">Nonaktif</option>
+                            </select>
+                        </div>
+
+                        <hr class="my-4">
+                        
+                        <div class="flex justify-end gap-3 mt-6">
+                            <button type="button" @click="triggerCancelAdd" class="px-6 py-2 bg-red-600 text-white font-bold rounded hover:bg-red-700 transition">
+                                Batal
+                            </button>
+                            <button type="submit" class="px-6 py-2 bg-blue-600 text-white font-bold rounded hover:bg-blue-700">
+                                Simpan
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </Teleport>
 
+        <Teleport to="body">
+            <div v-if="showEditModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                <div class="bg-white rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden">
+                    <div class="bg-slate-600 p-4 text-white font-bold flex justify-between items-center">
+                        <span>Edit Pengguna</span>
+                        <button @click="triggerCancelEdit" class="text-white hover:text-gray-200">✕</button>
+                    </div>
+
+                    <form @submit.prevent="validateAndUpdate" class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Nama Lengkap</label>
+                            <input v-model="editForm.name" class="col-span-3 border p-2 rounded w-full" required>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Nama OPD</label>
+                            <select v-model="editForm.opd_id" class="col-span-3 border p-2 rounded bg-white w-full" required>
+                                <option value="" disabled>-- Pilih OPD --</option>
+                                <option v-for="opd in opds" :key="opd.id" :value="opd.id">
+                                    {{ opd.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Email</label>
+                            <input v-model="editForm.email" type="email" class="col-span-3 border p-2 rounded w-full" required>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Password</label>
+                            <div class="col-span-3">
+                                <input v-model="editForm.password" type="password" class="w-full border p-2 rounded focus:ring-2 focus:ring-blue-500 outline-none" placeholder="...........................">
+                                <p class="text-[10px] text-slate-500 mt-1 italic">*Kosongkan jika tidak ingin mengubah password lama</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Role</label>
+                            <select v-model="editForm.role" class="col-span-3 border p-2 rounded bg-white w-full" required>
+                                <option value="" disabled>-- Pilih Role --</option>
+                                <option v-for="role in roles" :key="role.id" :value="role.name">
+                                    {{ role.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div v-if="editForm.role === 'Katim' || editForm.role === 'Teknisi'" class="space-y-2">
+                            <p class="text-[11px] font-bold text-slate-800">Bidang akan muncul jika role Teknis</p>
+                            <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                                <label class="font-bold text-sm text-slate-700">Bidang</label>
+                                <select v-model="editForm.bidang" class="col-span-3 border p-2 rounded w-full">
+                                    <option value="">Pilih Bidang</option>
+                                    <option value="Infrastruktur">Infrastruktur</option>
+                                    <option value="Persandian">Persandian</option>
+                                    <option value="Aplikasi">Aplikasi</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 items-center gap-4">
+                            <label class="font-bold text-sm text-slate-700">Status</label>
+                            <select v-model="editForm.status" class="col-span-3 border p-2 rounded w-full">
+                                <option value="Aktif">Aktif</option>
+                                <option value="Nonaktif">Nonaktif</option>
+                            </select>
+                        </div>
+
+                        <div class="flex justify-end gap-3 mt-6 pt-4 border-t">
+                            <button type="button" @click="triggerCancelEdit" class="px-6 py-2 bg-red-600 text-white font-bold rounded shadow hover:bg-red-700">Batal</button>
+                            <button type="submit" class="px-6 py-2 bg-blue-600 text-white font-bold rounded shadow hover:bg-blue-700">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div v-if="showSuccessModal" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full mx-4 text-center border-2 border-green-500">
+                    <div class="flex justify-center mb-4">
+                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-green-600 animate-bounce">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 8" />
+                            </svg>
+                        </div>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-2">Berhasil</h2>
+                    <p class="text-gray-600 mb-6 text-sm leading-relaxed">{{ successMessage }}</p>
+                    <button @click="showSuccessModal = false" class="w-full bg-green-500 text-white py-3 px-6 rounded-lg font-bold hover:bg-green-600 transition duration-200 shadow-md">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div v-if="showIncompleteModal" class="fixed inset-0 z-[250] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                <div class="bg-white rounded-[30px] border-2 border-yellow-400 w-full max-w-md p-8 text-center shadow-2xl">
+                    <div class="flex justify-center mb-4">
+                        <span class="text-5xl">🔔</span>
+                    </div>
+                    <h2 class="text-2xl font-black text-slate-800 mb-2">Lengkapi Data</h2>
+                    <p class="text-slate-600 mb-8 leading-relaxed">
+                        Form belum lengkap, harap isi semua kolom yang diperlukan sebelum menyimpan!
+                    </p>
+                    <button @click="showIncompleteModal = false" class="bg-yellow-500 hover:bg-yellow-600 text-white px-10 py-2 rounded-xl font-bold transition">
+                        Kembali
+                    </button>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div v-if="showCancelConfirmModal" class="fixed inset-0 z-[250] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                <div class="bg-white rounded-[30px] border-2 border-orange-500 w-full max-w-md p-8 text-center shadow-2xl">
+                    <div class="flex justify-center mb-4">
+                        <div class="bg-orange-500 text-white rounded-full w-14 h-14 flex items-center justify-center text-xl font-bold">✕</div>
+                    </div>
+                    <h2 class="text-2xl font-black text-slate-800 mb-2">Batalkan Pengisian</h2>
+                    <p class="text-slate-600 mb-8">
+                        Data yang sudah diubah tidak akan disimpan. Apakah Anda yakin ingin membatalkannya?
+                    </p>
+                    <div class="flex gap-3 justify-center">
+                        <button @click="confirmCancel" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl font-bold transition text-sm">
+                            Ya, Batalkan
+                        </button>
+                        <button @click="showCancelConfirmModal = false" class="bg-slate-300 hover:bg-slate-400 text-slate-800 px-5 py-2.5 rounded-xl font-bold transition text-sm">
+                            Tidak, Kembali
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <div v-if="showDeleteConfirmModal" class="fixed inset-0 z-[250] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                <div class="bg-white rounded-[30px] w-full max-w-lg p-8 shadow-2xl border border-slate-200">
+                    <h2 class="text-2xl font-black text-center text-slate-800 mb-4">Hapus Pengguna</h2>
+                    <div class="flex justify-center mb-4 text-red-500">
+                        <div class="border-2 border-red-500 rounded-lg p-2">
+                            <span class="text-2xl">⚠️</span>
+                        </div>
+                    </div>
+                    <p class="text-center text-slate-700 font-medium mb-2">
+                        Apakah Anda Yakin Ingin Menghapus user <br>
+                        <span class="font-black text-slate-900">'{{ userToDelete?.name }}'</span>?
+                    </p>
+                    <p class="text-center text-[10px] text-slate-500 mb-6">
+                        Menghapus user akan menghilangkan akses dan datanya. Aksi ini tidak dapat dibatalkan.
+                    </p>
+                    
+                    <div class="space-y-4 mb-8">
+                        <div>
+                            <label class="text-xs font-bold text-slate-600">Setel status menjadi :</label>
+                            <input type="text" value="Non - Aktif" disabled class="w-full border bg-slate-50 p-2 rounded mt-1 text-sm text-slate-400">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 uppercase">Konfirmasi nama user :</label>
+                            <input v-model="deleteConfirmName" type="text" :placeholder="userToDelete?.name" class="w-full border p-2 rounded mt-1 text-sm outline-none focus:ring-2 focus:ring-red-500">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button @click="confirmDelete" :disabled="deleteConfirmName !== userToDelete?.name" 
+                            class="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white font-bold py-3 rounded-xl transition">
+                            Hapus
+                        </button>
+                        <button @click="showDeleteConfirmModal = false" class="flex-1 bg-gray-200 hover:bg-gray-300 text-slate-700 font-bold py-3 rounded-xl transition">
+                            Batal
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+        
     </AppLayout>
 </template>
