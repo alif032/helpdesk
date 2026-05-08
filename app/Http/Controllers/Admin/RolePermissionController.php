@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Repositories\Interfaces\RoleRepositoryInterface;
-use App\Models\Permission;
+use Spatie\Permission\Models\Permission;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
 
@@ -67,7 +67,7 @@ class RolePermissionController extends Controller
     public function update(Request $request, $id)
     {
         // Ambil data role saat ini
-        $role = \App\Models\Role::findOrFail($id);
+        $role = \Spatie\Permission\Models\Role::findOrFail($id);
 
         // Proteksi: Hanya blokir jika nama role diubah pada role Admin/Super-admin
         if (($id == 1 || $role->name === 'Admin') && $request->name !== $role->name) {

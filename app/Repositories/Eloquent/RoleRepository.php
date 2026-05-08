@@ -2,8 +2,8 @@
 
 namespace App\Repositories\Eloquent;
 
-use App\Models\Role;
-use App\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
 use App\Repositories\Interfaces\RoleRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
@@ -15,7 +15,10 @@ class RoleRepository implements RoleRepositoryInterface
      */
     public function getAllWithPermissions()
     {
-        return Role::with('permissions')->get();
+        // Tambahkan whereNull agar data 'terhapus' tidak muncul
+        return Role::whereNull('deleted_at')
+                   ->with('permissions')
+                   ->get();
     }
 
     /**
@@ -23,7 +26,8 @@ class RoleRepository implements RoleRepositoryInterface
      */
     public function getAllPermissions()
     {
-        return Permission::all();
+        // Tambahkan whereNull agar data 'terhapus' tidak muncul
+        return Permission::whereNull('deleted_at')->get();
     }
 
     /**
@@ -52,18 +56,17 @@ class RoleRepository implements RoleRepositoryInterface
     public function update(int $id, array $data)
     {
         return DB::transaction(function () use ($id, $data) {
-            $role = Role::findOrFail($id);
+            // Tambahkan whereNull agar tidak mengedit data yang sudah di-softdelete
+            $role = Role::whereNull('deleted_at')->findOrFail($id);
 
             $role->update([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
             ]);
 
-            // Sinkronisasi permission
             $role->syncPermissions($data['permissions'] ?? []);
             $role->touch();
 
-            // Hapus cache permission agar perubahan langsung aktif di sistem
             app(PermissionRegistrar::class)->forgetCachedPermissions();
 
             return $role;
@@ -75,14 +78,12 @@ class RoleRepository implements RoleRepositoryInterface
      */
     public function delete(int $id)
     {
-        $role = Role::findOrFail($id);
+        // Hanya hapus jika data memang masih aktif (belum deleted_at)
+        $role = Role::whereNull('deleted_at')->findOrFail($id);
+        
+        if ($role->name === 'Admin') return false;
 
-        // Proteksi agar role Admin utama tidak terhapus
-        if ($role->name === 'Admin') {
-            return false;
-        }
-
-        return $role->delete();
+        return $role->update(['deleted_at' => now()]);
     }
 
     /**
@@ -90,7 +91,9 @@ class RoleRepository implements RoleRepositoryInterface
      */
     public function restore(int $id)
     {
-        return Role::withTrashed()->findOrFail($id)->restore();
+        // Cari data yang deleted_at-nya TIDAK null, lalu set jadi null lagi
+        $role = Role::whereNotNull('deleted_at')->findOrFail($id);
+        return $role->update(['deleted_at' => null]);
     }
 
     /**
@@ -113,18 +116,16 @@ class RoleRepository implements RoleRepositoryInterface
     public function deletePermission(int $id)
     {
         return DB::transaction(function () use ($id) {
+            /** @var \Spatie\Permission\Models\Permission $permission */
             $permission = Permission::find($id);
 
             if ($permission) {
-                // Hapus relasi di tabel pivot agar tidak terjadi error foreign key
-                $permission->roles()->detach();
-                $permission->delete();
+                // JANGAN PAKAI $permission->delete() jika ingin Soft Delete manual
+                $permission->update(['deleted_at' => now()]);
 
-                // Bersihkan cache
                 app(PermissionRegistrar::class)->forgetCachedPermissions();
                 return true;
             }
-
             return false;
         });
     }

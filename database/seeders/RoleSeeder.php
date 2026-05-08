@@ -16,15 +16,18 @@ class RoleSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $roles = ['Admin', 'Client', 'Helpdesk', 'Katim', 'Teknisi'];
+        $roles = ['Admin' => 'Akses penuh seluruh sistem',
+                  'Client' => 'User pelapor kendala',
+                  'Helpdesk'=> 'Staf penerima laporan diluar Web', 
+                  'Katim'=> 'Ketua tim teknis', 
+                  'Teknisi' => 'Staf lapangan perbaikan',
+                  ];
 
-        foreach ($roles as $role) {
-            Role::firstOrCreate(
-                [
-                    'name' => $role,
-                    'guard_name' => 'web',
-                ]
-            );
-        }
+        foreach ($roles as $name => $desc) {
+        Role::firstOrCreate(
+            ['name' => $name, 'guard_name' => 'web'],
+            ['description' => $desc] // Garis merah $desc akan hilang
+        );
+    }
     }
 }
