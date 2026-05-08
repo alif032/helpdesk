@@ -30,7 +30,7 @@ interface DashboardProps {
 
 const props = defineProps<DashboardProps>();
 
-// --- GRAPH CONFIGURATION ---
+// GRAPH CONFIGURATION
 // Menggunakan computed agar data grafik menyesuaikan dengan props yang dikirim dari Controller
 const chartOptions = computed(() => ({
     chart: {
@@ -110,6 +110,7 @@ const chartSeries = computed(() => [
                     </div>
                 </div>
 
+                <!-- CARD TIKET KHUSUS HIGH -->
                 <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col justify-between h-[450px]">
                     <div>
                         <div class="flex items-center gap-2 font-bold text-gray-800 mb-6 border-b pb-4">

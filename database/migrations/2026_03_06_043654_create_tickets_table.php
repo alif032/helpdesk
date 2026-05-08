@@ -23,6 +23,7 @@ return new class extends Migration {
 
             // Konten
             $table->string('title');
+            $table->timestamp('deadline')->nullable();
             $table->text('description');
             $table->string('attachment')->nullable();
             $table->enum('source', ['Client', 'Helpdesk']);

@@ -25,7 +25,6 @@ return new class extends Migration {
             $table->foreignId('team_id')->nullable()->constrained('teams')->nullOnDelete()->after('opd_id');
 
             // Data Tambahan
-            $table->string('bidang')->nullable()->after('team_id');
             $table->string('status')->default('Aktif'); // Status pengguna (Aktif/Nonaktif)
 
             $table->rememberToken();
