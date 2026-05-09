@@ -214,6 +214,7 @@ class TicketRepository implements TicketRepositoryInterface
     {
         return $this->ticket->where('team_id', $teamId)
             ->where('status', Ticket::STATUS_SELESAI)
+            ->with(['user', 'technician', 'subcategory'])
             ->latest()
             ->get();
     }

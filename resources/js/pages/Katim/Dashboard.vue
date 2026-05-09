@@ -43,7 +43,7 @@ const getStatusTheme = (status: string) => {
 <template>
     <Head title="Dashboard Katim" />
     
-    <AppLayout :breadcrumbs="breadcrumbs">
+    <AppLayout :breadcrumbs="[]">
         <div class="p-6 space-y-8 bg-gray-50/50 min-h-screen">
             <!-- Header -->
             <div class="flex items-center justify-between">

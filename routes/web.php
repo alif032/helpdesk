@@ -38,21 +38,21 @@ Route::middleware(['auth'])->group(function () {
 
     // --- GRUP ADMIN (Monitoring & Management) ---
     Route::prefix('admin')->middleware('role:Admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/monitoring-ticket', [Admin\TicketController::class, 'monitoring'])->name('monitoring');
+        Route::get('/monitoring-ticket', [Admin\TicketController::class, 'monitoring'])->name('monitoring');
 
-    Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('tickets');
-    Route::get('/tickets/history', [Admin\TicketController::class, 'history'])->name('tickets.history');
+        Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('tickets');
+        Route::get('/tickets/history', [Admin\TicketController::class, 'history'])->name('tickets.history');
 
-    Route::resource('users', Admin\UserController::class);
-    Route::resource('roles', Admin\RolePermissionController::class);
-    Route::get('/sla', [Admin\SlaController::class, 'index'])->name('sla.index');
-    Route::post('/sla', [Admin\SlaController::class, 'store'])->name('sla.store');
-    Route::resource('opd', Admin\OpdController::class);
-    Route::post('/permissions/store', [Admin\RolePermissionController::class, 'storePermission'])->name('permissions.store');
-    Route::delete('/permissions/{id}', [Admin\RolePermissionController::class, 'destroyPermission'])->name('permissions.destroy');
-});
+        Route::resource('users', Admin\UserController::class);
+        Route::resource('roles', Admin\RolePermissionController::class);
+        Route::get('/sla', [Admin\SlaController::class, 'index'])->name('sla.index');
+        Route::post('/sla', [Admin\SlaController::class, 'store'])->name('sla.store');
+        Route::resource('opd', Admin\OpdController::class);
+        Route::post('/permissions/store', [Admin\RolePermissionController::class, 'storePermission'])->name('permissions.store');
+        Route::delete('/permissions/{id}', [Admin\RolePermissionController::class, 'destroyPermission'])->name('permissions.destroy');
+    });
 
     // --- GRUP HELPDESK (Internal Kominfo) ---
     Route::prefix('helpdesk')->middleware('role:Helpdesk')->name('helpdesk.')->group(function () {
@@ -90,17 +90,20 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('katim')->middleware('role:Katim')->name('katim.')->group(function () {
         Route::get('/dashboard', [Katim\DashboardController::class, 'index'])->middleware('can:dashboard.view')->name('dashboard');
 
-        // Tiket Masuk (Menggunakan permission sesuai sidebar: ticket.handle.team)
+        // 1. DAFTARKAN HISTORY DI SINI (Harus di atas {id})
+        Route::get('/tickets/history', [Katim\TicketController::class, 'history'])->name('tickets.history');
+
+        // 2. Tiket Masuk
         Route::get('/tickets', [Katim\TicketController::class, 'index'])->middleware('can:ticket.handle.team')->name('tickets.index');
 
-        // Detail & Histori (Menggunakan permission sesuai sidebar: ticket.view.history)
+        // 3. Detail Tiket (Pindahkan ke bawah history agar tidak bentrok)
         Route::get('/tickets/{id}', [Katim\TicketController::class, 'show'])->middleware('can:ticket.view.history')->name('tickets.show');
 
-        // Aksi Proses & Pending
+        // 4. Aksi Proses & Pending
         Route::post('/tickets/{id}/process', [Katim\TicketController::class, 'process'])->middleware('can:ticket.handle.team')->name('tickets.process');
         Route::post('/tickets/{id}/pending', [Katim\TicketController::class, 'pending'])->middleware('can:ticket.handle.team')->name('tickets.pending');
     });
-    
+
     // --- GRUP TEKNISI ---
     Route::prefix('teknisi')->middleware('role:Teknisi')->name('teknisi.')->group(function () {
         Route::get('/dashboard', [Teknisi\DashboardController::class, 'index'])->name('dashboard');

@@ -16,7 +16,7 @@ const breadcrumbItems: BreadcrumbItem[] = [
 
 <template>
     <Head title="Tiket Masuk Tim" />
-    <AppLayout :breadcrumbs="breadcrumbItems">
+    <AppLayout :breadcrumbs="[]">
         <div class="p-6 space-y-6">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <h1 class="text-2xl font-bold text-gray-900">Manajemen Tiket Tim</h1>

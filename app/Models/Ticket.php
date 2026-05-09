@@ -15,7 +15,7 @@ class Ticket extends Model
     public const STATUS_BARU = 'baru';
     public const STATUS_PROSES = 'proses';
     public const STATUS_PENDING = 'pending';
-    public const STATUS_WAITING_CONFIRMATION = 'waiting_confirmation';
+    public const STATUS_WAITING_CONFIRMATION = 'menunggu konfirmasi';
     public const STATUS_SELESAI = 'selesai';
     public const STATUS_OVERDUE = 'Overdue'; 
 

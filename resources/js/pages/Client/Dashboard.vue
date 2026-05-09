@@ -47,7 +47,7 @@ const getStatusTheme = (status: string) => {
 <template>
     <Head :title="props.title" />
     
-    <AppLayout :breadcrumbs="props.breadcrumbs">
+    <AppLayout :breadcrumbs="[]">
         <div class="p-6 space-y-8 bg-gray-50/50 min-h-screen">
             <!-- Header -->
             <div>
