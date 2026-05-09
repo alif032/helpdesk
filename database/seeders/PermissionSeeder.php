@@ -50,7 +50,8 @@ class PermissionSeeder extends Seeder
 
         foreach ($permissions as $permission) {
             Permission::firstOrCreate(
-                ['name' => $permission, 'guard_name' => 'web']
+                ['name' => $permission, 'guard_name' => 'web'],
+                ['description' => 'Izin akses untuk ' . str_replace('.', ' ', $permission)]
             );
         }
     }
