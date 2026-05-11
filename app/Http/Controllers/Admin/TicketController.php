@@ -30,24 +30,25 @@ class TicketController extends Controller
     /**
      * Menampilkan halaman monitoring tiket untuk Admin.
      */
-    public function monitoring()
+    // Tambahkan Request $request di dalam kurung
+    public function monitoring(Request $request) 
     {
-        // Ambil data secara dinamis dari database
         $opds = Opd::all();
         $slas = Sla::all();
-        $statuses = ['Baru', 'Diproses', 'Selesai', 'Pending', 'Overdue'];
+        $statuses = ['Baru', 'Proses', 'Selesai', 'Pending', 'Overdue'];
 
-        // Ambil data tiket
-        $tickets = $this->ticketRepository->getAllTickets();
+        // UBAH BARIS INI: Gunakan fungsi yang sudah mendukung filter
+        $tickets = $this->ticketRepository->getFilteredTickets($request->all());
 
-        // TAMBAHKAN BARIS INI: Pastikan relasi OPD dan Histories terbaca
+        // loadMissing tetap dibiarkan jika perlu tambahan relasi
         $tickets->loadMissing(['user.opd', 'histories.user', 'subcategory.team']);
 
-        return Inertia::render('Admin/Monitoring', [
+        return Inertia::render('Admin/Monitoring/Index', [
             'tickets'  => $tickets,
             'opds'     => $opds,
             'slas'     => $slas,
             'statuses' => $statuses,
+            'filters'  => $request->only(['search', 'status', 'priority', 'opd_id']),
         ]);
     }
 

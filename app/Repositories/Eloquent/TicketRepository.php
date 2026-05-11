@@ -154,20 +154,24 @@ class TicketRepository implements TicketRepositoryInterface
             ->get();
     }
 
-    /** Katim memvalidasi, set prioritas, dan menghitung deadline otomatis sesuai SLA */
+    // Katim memvalidasi, set prioritas, dan menghitung deadline otomatis sesuai SLA
     public function validateAndAssign($id, array $data)
     {
         return DB::transaction(function () use ($id, $data) {
             $ticket = $this->getById($id);
 
-            // Mencari SLA berdasarkan prioritas yang dipilih
+            // Ambil aturan SLA oleh Katim
             $sla = Sla::where('priority', $data['priority'])->first();
             $deadline = null;
+            
             if ($sla) {
+                // Tips: Jika di DB disimpan dalam menit, /60 sudah benar untuk addHours
+                // Atau langsung saja: addMinutes($sla->resolution_time)
                 $hours = $sla->resolution_time / 60;
                 $deadline = Carbon::now()->addHours($hours);
             }
 
+            // Update tiket (SLA Mulai Berdetak)
             $ticket->update([
                 'priority'      => $data['priority'],
                 'team_id'       => $data['team_id'] ?? $ticket->team_id,
@@ -176,7 +180,12 @@ class TicketRepository implements TicketRepositoryInterface
                 'deadline'      => $deadline
             ]);
 
-            $this->logStatusChange($id, Ticket::STATUS_PROSES, $data['note'] ?? "Divalidasi Katim. Prioritas: " . $data['priority'] . " | Deadline SLA: " . $deadline);
+            // Log Status (Dipisahkan antara info internal & tampilan client)
+            $logMessage = $data['note'] ?? "Tiket telah divalidasi dan sedang dalam penanganan tim teknis.";
+            
+            // Simpan log yang aman dilihat Client
+            $this->logStatusChange($id, Ticket::STATUS_PROSES, $logMessage);
+
             return $ticket;
         });
     }
@@ -302,13 +311,24 @@ class TicketRepository implements TicketRepositoryInterface
     public function getFilteredTickets($filters)
     {
         return $this->ticket->query()
-            ->with(['user', 'opd', 'subcategory', 'team', 'technician', 'histories.user'])
+            ->with(['user.opd', 'subcategory.team', 'technician', 'histories.user'])
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
+                    // 1. Cari berdasarkan No Tiket
                     $q->where('no_tiket', 'like', "%{$search}%")
-                      ->orWhere('title', 'like', "%{$search}%");
+                    // 2. Cari berdasarkan Judul/Title
+                    ->orWhere('title', 'like', "%{$search}%")
+                    // 3. Cari berdasarkan Status
+                    ->orWhere('status', 'like', "%{$search}%")
+                    // 4. Cari berdasarkan Priority
+                    ->orWhere('priority', 'like', "%{$search}%")
+                    // 5. Cari berdasarkan Nama OPD (lewat relasi user ke opd)
+                    ->orWhereHas('user.opd', function ($qOpd) use ($search) {
+                        $qOpd->where('name', 'like', "%{$search}%");
+                    });
                 });
             })
+            // Filter dropdown tetap bekerja seperti biasa
             ->when($filters['status'] ?? null, fn($q, $s) => $q->where('status', $s))
             ->when($filters['priority'] ?? null, fn($q, $p) => $q->where('priority', $p))
             ->when($filters['opd_id'] ?? null, fn($q, $o) => $q->where('opd_id', $o))

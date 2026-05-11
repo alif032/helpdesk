@@ -39,9 +39,8 @@ Route::middleware(['auth'])->group(function () {
     // --- GRUP ADMIN (Monitoring & Management) ---
     Route::prefix('admin')->middleware('role:Admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
-
-        Route::get('/monitoring-ticket', [Admin\TicketController::class, 'monitoring'])->name('monitoring');
-
+        // MONITORING TIKET
+        Route::get('/monitoring-ticket', [Admin\TicketController::class, 'monitoring'])->name('monitoring-ticket');
         Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('tickets');
         Route::get('/tickets/history', [Admin\TicketController::class, 'history'])->name('tickets.history');
 
