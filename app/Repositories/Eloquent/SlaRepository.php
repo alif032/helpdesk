@@ -28,15 +28,15 @@ class SlaRepository implements SlaRepositoryInterface
         foreach ($priorities as $p) {
             $key = strtolower($p) . '_priority';
             if (isset($data[$key])) {
-                // Menggunakan updateOrCreate untuk memastikan data hanya diperbarui 
-                // jika prioritas sudah ada, atau dibuat jika belum ada.
+                // Menggunakan updateOrCreate agar jika data sudah ada, hanya kolom nilainya yang diubah
+                // Tanpa membuat baris baru yang bisa membuat data lama terasa 'hilang'
                 $this->model->updateOrCreate(
-                    ['priority' => $p], // Kunci untuk mencari data
+                    ['priority' => $p], // Kunci unik: Priority (Urgent/High/etc)
                     [
                         'name'            => "SLA $p",
-                        'resolution_time' => $data[$key] * 60, // Konversi jam ke menit 
-                        'auto_close_days' => $data['auto_close'] ?? 1,
-                        'description'     => "Auto-close: " . ($data['auto_close'] ?? 24) . " Jam",
+                        'resolution_time' => $data[$key] * 60, // Simpan dalam menit agar konsisten
+                        'auto_close_days' => $data['auto_close'] ?? 24, // Dalam hitungan jam
+                        'description'     => "Auto-close jika tidak respon " . ($data['auto_close'] ?? 24) . " Jam",
                         'response_time'   => 1
                     ]
                 );

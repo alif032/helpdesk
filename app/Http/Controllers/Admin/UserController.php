@@ -27,7 +27,7 @@ class UserController extends Controller
     {
         $users = $this->userRepo->getFilteredUsers($request->all());
 
-        return Inertia::render('Admin/ManagementUser', [
+        return Inertia::render('Admin/ManagementUser/Index', [
             'users' => $users,
             'roles' => Role::all(),
             'opds'  => Opd::all(), 
