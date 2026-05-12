@@ -9,6 +9,7 @@ use App\Repositories\Interfaces\TicketRepositoryInterface;
 use App\Models\Subcategory;
 use App\Models\Opd;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class TicketController extends Controller
 {
@@ -23,22 +24,22 @@ class TicketController extends Controller
     /** Tampilan daftar tiket yang diinput oleh Helpdesk */
     public function index()
     {
+        // Konsisten menggunakan Gate
+        Gate::authorize('ticket.view.own');
+
         return Inertia::render('Helpdesk/Tickets/Index', [
             'tickets' => $this->ticketRepo->getMyTickets(Auth::id()),
-            'stats' => $this->ticketRepo->getStatsByRole('Helpdesk', Auth::user()),
-            'breadcrumbs' => [
-                ['title' => 'Dashboard', 'href' => route('helpdesk.dashboard')],
-                ['title' => 'Input Laporan', 'href' => route('helpdesk.tickets.index')],
-            ],
+            'stats' => $this->ticketRepo->getStatsByRole('Helpdesk', Auth::user())
         ]);
     }
 
-    /** Form tambah tiket (Helpdesk memilih OPD pelapor) */
+    /** Form tambah tiket */
     public function create()
     {
+        Gate::authorize('ticket.create');
+
         return Inertia::render('Helpdesk/Tickets/Create', [
             'subcategories' => Subcategory::with('team')->get(),
-            // Helpdesk butuh daftar OPD untuk memilih siapa yang melapor
             'opds' => Opd::orderBy('name', 'asc')->get(),
         ]);
     }
@@ -46,12 +47,14 @@ class TicketController extends Controller
     /** Proses simpan tiket */
     public function store(Request $request)
     {
+        Gate::authorize('ticket.create');
+
         $validated = $request->validate([
             'source' => 'required|in:WhatsApp,Surat,Telepon,Lisan,Email',
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'subcategory_id' => 'required|exists:subcategories,id',
-            'opd_id' => 'required|exists:opds,id', // Wajib karena melapor atas nama OPD lain
+            'opd_id' => 'required|exists:opds,id',
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ]);
 
@@ -59,7 +62,6 @@ class TicketController extends Controller
             $validated['attachment'] = $request->file('attachment')->store('tickets/attachments', 'public');
         }
 
-        // Jalankan repo dengan source 'Helpdesk'
         $this->ticketRepo->create($validated, 'Helpdesk');
 
         return redirect()->route('helpdesk.tickets.index')
@@ -69,10 +71,11 @@ class TicketController extends Controller
     /** Detail Tiket & Timeline */
     public function show($id)
     {
+        Gate::authorize('ticket.view.own');
+
         $ticket = $this->ticketRepo->getById($id);
 
-        // Security: Pastikan helpdesk hanya bisa lihat tiket yang dia input sendiri
-        // (Atau sesuaikan jika helpdesk boleh lihat semua tiket)
+        // SECURITY: Sesuai Seeder (Helpdesk hanya bisa lihat tiket miliknya/yang dia input)
         if ($ticket->user_id !== Auth::id()) {
             abort(403, 'Anda tidak memiliki akses ke tiket ini.');
         }

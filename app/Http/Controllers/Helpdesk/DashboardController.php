@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Repositories\Interfaces\TicketRepositoryInterface;
+use Illuminate\Support\Facades\Gate;
 
 class DashboardController extends Controller
 {
@@ -19,20 +20,14 @@ class DashboardController extends Controller
 
     public function index()
     {
+        Gate::authorize('dashboard.view'); // Tambahkan permission check
+
         $user = auth()->user();
-
         return Inertia::render('Helpdesk/Dashboard', [
-            // Statistik tiket yang diinput oleh helpdesk ini
             'stats' => $this->ticketRepo->getStatsByRole('Helpdesk', $user),
-
-            // Menampilkan 5 tiket terakhir untuk pemantauan cepat
             'recent_inputs' => $this->ticketRepo->getMyTickets($user->id)
                 ->load('subcategory')
-                ->take(5),
-
-            'breadcrumbs' => [
-                ['title' => 'Dashboard', 'href' => route('helpdesk.dashboard')],
-            ],
+                ->take(5)
         ]);
     }
 }

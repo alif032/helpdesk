@@ -31,7 +31,6 @@ class RolePermissionSeeder extends Seeder
         // --- 4. CLIENT (OPD): PELAPOR ---
         $client->syncPermissions([
             'dashboard.view',
-            'profile.manage',
             'ticket.create',
             'ticket.view.own',
         ]);
@@ -39,7 +38,6 @@ class RolePermissionSeeder extends Seeder
         // --- 5. HELPDESK: FRONT OFFICE ---
         $helpdesk->syncPermissions([
             'dashboard.view',
-            'profile.manage',
             'ticket.create',
             'ticket.view.own',
             'ticket.view.history', // Helpdesk butuh lihat riwayat untuk tracking manual
@@ -48,11 +46,9 @@ class RolePermissionSeeder extends Seeder
         // --- 6. KATIM: MANAGER BIDANG (FULL DELEGATION) ---
         $katim->syncPermissions([
             'dashboard.view',
-            'profile.manage',
             'ticket.handle.team',       // Melihat & mengelola antrean di bidangnya
             'ticket.view.history',
             'ticket.set_pending',        // Memberikan izin tunda secara teknis
-            'ticket.forward_myteam',     // Mengatur antrean internal tim
             'ticket.forward_otherteam',  // Membuang tiket jika salah kategori ke bidang lain
             'ticket.forward_technician', // DELEGASI: Menunjuk teknisi spesifik agar ter-lock
             'ticket.download_report',
@@ -61,7 +57,6 @@ class RolePermissionSeeder extends Seeder
         // --- 7. TEKNISI: EKSEKUTOR (FOKUS TUGAS) ---
         $teknisi->syncPermissions([
             'dashboard.view',
-            'profile.manage',
             'ticket.handle.team',       // Masih bisa lihat pool antrean bidangnya
             'ticket.handle.assigned',    // KHUSUS: Mengelola tiket yang sudah di-assign ke dia
             'ticket.view.history',

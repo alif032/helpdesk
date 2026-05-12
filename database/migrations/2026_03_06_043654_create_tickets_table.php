@@ -35,7 +35,6 @@ return new class extends Migration {
             // Timestamps khusus SLA
             $table->timestamp('completed_at')->nullable(); // Saat teknisi selesai
             $table->timestamp('closed_at')->nullable();    // Saat tiket dikonfirmasi selesai sepenuhnya
-            $table->dateTime('deadline')->nullable(); // atau ->date() tergantung kebutuhan
 
             $table->softDeletes();
             $table->timestamps();

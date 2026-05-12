@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Repositories\Interfaces\TicketRepositoryInterface;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class TicketController extends Controller
 {
@@ -21,6 +22,9 @@ class TicketController extends Controller
     /** Menampilkan antrean tiket tim dan tiket yang sedang dikerjakan */
     public function index()
     {
+        // Teknisi butuh permission handle.team untuk melihat pool antrean
+        Gate::authorize('ticket.handle.team');
+
         $user = Auth::user();
 
         return Inertia::render('Teknisi/Tickets/Index', [
@@ -32,6 +36,9 @@ class TicketController extends Controller
     /** Detail Tiket & Form Penyelesaian */
     public function show($id)
     {
+        // Gunakan permission handle.team atau view.history
+        Gate::authorize('ticket.handle.team');
+
         $ticket = $this->ticketRepo->getById($id);
         $user = Auth::user();
 
@@ -49,6 +56,8 @@ class TicketController extends Controller
     /** Proses Claim Tiket (Ambil dari Pool Antrean) */
     public function claim($id)
     {
+        Gate::authorize('ticket.start_working');
+
         try {
             $this->ticketRepo->claimTicket($id);
             return redirect()->back()->with('success', 'Tiket berhasil diklaim. Selamat bekerja!');
@@ -60,37 +69,50 @@ class TicketController extends Controller
     /** Proses Menyelesaikan Pekerjaan (Selesai) */
     public function complete(Request $request, $id)
     {
+        Gate::authorize('ticket.complete');
+
         $ticket = $this->ticketRepo->getById($id);
 
-        // Gunakan == agar lebih fleksibel dibanding === jika tipe data berbeda
+        // Pastikan teknisi yang login adalah yang memegang tiket ini
         if ($ticket->technician_id != Auth::id()) {
             abort(403, 'Anda tidak berhak menyelesaikan tiket ini.');
         }
 
         $validated = $request->validate([
-            'repair_note' => 'required|string|min:5', // Jangan terlalu panjang min-nya agar mudah testing
+            'repair_note' => 'required|string|min:5',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
+        // PERBAIKAN: 
+        // Jangan di-store di sini. Ambil object filenya saja dari request 
+        // jika ada, lalu masukkan ke array $validated.
         if ($request->hasFile('image')) {
-            // Simpan file dan ambil path-nya
-            $validated['image'] = $request->file('image')->store('tickets/proofs', 'public');
+            $validated['image'] = $request->file('image');
         }
 
+        // Biarkan Repository yang menangani upload satu kali saja
         $this->ticketRepo->completeWork($id, $validated);
 
-        // Redirect ke index teknisi
         return redirect()->route('teknisi.tickets.index')->with('success', 'Tiket telah diselesaikan.');
     }
 
+    /** Riwayat Tiket Selesai */
     public function history()
     {
-        $user = Auth::user();
+        Gate::authorize('ticket.view.history');
 
+        $user = Auth::user();
         return Inertia::render('Teknisi/Tickets/History', [
-            // Pastikan method ini ada di Repository kamu, 
-            // atau gunakan query langsung untuk tiket status 'Selesai'
             'history_tickets' => $this->ticketRepo->getCompletedTicketsByUser($user->id)
         ]);
+    }
+
+    /** Download Bukti/Laporan Pekerjaan */
+    public function download($id)
+    {
+        Gate::authorize('ticket.download_report');
+
+        // Logika download report bisa diimplementasikan di sini atau di Repository
+        // Contoh: return $this->ticketRepo->generatePdf($id);
     }
 }

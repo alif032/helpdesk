@@ -10,7 +10,7 @@ use App\Models\Sla;
 use App\Repositories\Interfaces\TicketRepositoryInterface;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
-
+use App\Models\User;
 
 class TicketRepository implements TicketRepositoryInterface
 {
@@ -27,7 +27,12 @@ class TicketRepository implements TicketRepositoryInterface
     public function getById($id)
     {
         return $this->ticket->with([
-            'user', 'opd', 'subcategory', 'team', 'technician', 'histories.user'
+            'user',
+            'opd',
+            'subcategory',
+            'team',
+            'technician',
+            'histories.user'
         ])->findOrFail($id);
     }
 
@@ -61,9 +66,9 @@ class TicketRepository implements TicketRepositoryInterface
         }
 
         return [
-            'total'   => (clone $query)->count(),
-            'baru'    => (clone $query)->where('status', Ticket::STATUS_BARU)->count(),
-            'proses'  => (clone $query)->where('status', Ticket::STATUS_PROSES)->count(),
+            'total' => (clone $query)->count(),
+            'baru' => (clone $query)->where('status', Ticket::STATUS_BARU)->count(),
+            'proses' => (clone $query)->where('status', Ticket::STATUS_PROSES)->count(),
             'pending' => (clone $query)->where('status', Ticket::STATUS_PENDING)->count(),
             'selesai' => (clone $query)->where('status', Ticket::STATUS_SELESAI)->count(),
         ];
@@ -73,20 +78,21 @@ class TicketRepository implements TicketRepositoryInterface
     public function logStatusChange($ticketId, $status, $note = null, $image = null)
     {
         return TicketHistory::create([
-            'ticket_id'    => $ticketId,
-            'user_id'      => auth()->id(),
-            'status'       => $status,
+            'ticket_id' => $ticketId,
+            'user_id' => auth()->id(),
+            'status' => $status,
             'status_label' => match ($status) {
                 Ticket::STATUS_BARU => 'Laporan Terkirim',
                 Ticket::STATUS_PROSES => 'Laporan Diteruskan ke Tim Teknisi',
                 Ticket::STATUS_PENDING => 'Laporan Ditunda (Pending)',
-                Ticket::STATUS_WAITING_CONFIRMATION => 'Menunggu Konfirmasi Client',
+                Ticket::STATUS_WAITING_CONFIRMATION => 'Pekerjaan Selesai - Menunggu Konfirmasi',
                 Ticket::STATUS_SELESAI => 'Laporan Telah Selesai Dikerjakan',
                 'Overdue' => 'Tiket Melewati Batas Waktu Penyelesaian',
                 default => $status,
             },
-            'note'         => $note,
-            'image'        => $image,
+            'note' => $note,
+            // REVISI: Pastikan hanya menyimpan path string-nya saja jika yang dikirim adalah object file
+            'image' => is_object($image) ? $image->store('tickets/proofs', 'public') : $image,
         ]);
     }
 
@@ -103,18 +109,18 @@ class TicketRepository implements TicketRepositoryInterface
             $opdId = ($source === 'Client') ? $user->opd_id : ($data['opd_id'] ?? null);
 
             $ticket = $this->ticket->create([
-                'no_tiket'       => $ticketNumber,
-                'user_id'        => $user->id,
-                'opd_id'         => $opdId,
+                'no_tiket' => $ticketNumber,
+                'user_id' => $user->id,
+                'opd_id' => $opdId,
                 'subcategory_id' => $sub->id,
-                'team_id'        => $sub->team_id,
-                'title'          => $data['title'],
-                'description'    => $data['description'],
-                'attachment'     => $data['attachment'] ?? null,
-                'source'         => $source,
-                'status'         => Ticket::STATUS_BARU,
-                'priority'       => 'low',
-                'deadline'       => null,
+                'team_id' => $sub->team_id,
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'attachment' => $data['attachment'] ?? null,
+                'source' => $source,
+                'status' => Ticket::STATUS_BARU,
+                'priority' => 'low',
+                'deadline' => null,
             ]);
 
             $this->logStatusChange($ticket->id, Ticket::STATUS_BARU, "Laporan dibuat melalui $source.");
@@ -169,11 +175,11 @@ class TicketRepository implements TicketRepositoryInterface
             }
 
             $ticket->update([
-                'priority'      => $data['priority'],
-                'team_id'       => $data['team_id'] ?? $ticket->team_id,
-                'status'        => Ticket::STATUS_PROSES,
+                'priority' => $data['priority'],
+                'team_id' => $data['team_id'] ?? $ticket->team_id,
+                'status' => Ticket::STATUS_PROSES,
                 'technician_id' => null,
-                'deadline'      => $deadline
+                'deadline' => $deadline
             ]);
 
             $this->logStatusChange($id, Ticket::STATUS_PROSES, $data['note'] ?? "Divalidasi Katim. Prioritas: " . $data['priority'] . " | Deadline SLA: " . $deadline);
@@ -199,10 +205,10 @@ class TicketRepository implements TicketRepositoryInterface
         return DB::transaction(function () use ($id, $newTeamId, $reason) {
             $ticket = $this->getById($id);
             $ticket->update([
-                'team_id'       => $newTeamId,
+                'team_id' => $newTeamId,
                 'technician_id' => null,
-                'status'        => Ticket::STATUS_BARU,
-                'priority'      => 'low'
+                'status' => Ticket::STATUS_BARU,
+                'priority' => 'low'
             ]);
 
             $this->logStatusChange($id, Ticket::STATUS_BARU, "Dialihkan ke tim lain: " . $reason);
@@ -217,6 +223,28 @@ class TicketRepository implements TicketRepositoryInterface
             ->with(['user', 'technician', 'subcategory'])
             ->latest()
             ->get();
+    }
+
+    public function delegateToTechnician($id, $technicianId, $priority, $note)
+    {
+        $ticket = Ticket::findOrFail($id);
+
+        // 1. Update data utama tiket
+        $ticket->update([
+            'technician_id' => $technicianId, // Mengunci ke teknisi tertentu
+            'status' => 'Proses',      // Langsung berubah ke status pengerjaan
+            'priority' => $priority,     // Prioritas dari Katim
+        ]);
+
+        // 2. Catat ke dalam History (Timeline)
+        // Pastikan kamu punya relasi 'histories' di model Ticket atau gunakan fungsi log yang sudah ada
+        $this->logStatusChange(
+            $id,
+            'Proses',
+            "Tiket didelegasikan oleh Katim kepada teknisi: " . User::find($technicianId)->name . ". Catatan: " . ($note ?? '-')
+        );
+
+        return $ticket;
     }
 
     // --- TEKNISI ---
@@ -254,7 +282,7 @@ class TicketRepository implements TicketRepositoryInterface
 
             $ticket->update([
                 'technician_id' => auth()->id(),
-                'status'        => Ticket::STATUS_PROSES
+                'status' => Ticket::STATUS_PROSES
             ]);
 
             $this->logStatusChange($id, Ticket::STATUS_PROSES, "Tiket diklaim oleh teknisi: " . auth()->user()->name);
@@ -268,14 +296,22 @@ class TicketRepository implements TicketRepositoryInterface
         $ticket = $this->ticket->findOrFail($id);
         $statusMenunggu = Ticket::STATUS_WAITING_CONFIRMATION;
 
+        // UPDATE TIKET (Tanpa menimpa kolom 'attachment')
         $ticket->update([
-            'status'       => $statusMenunggu,
-            'attachment'   => $data['image'] ?? $ticket->attachment,
-            'repair_note'  => $data['repair_note'] ?? null,
+            'status' => $statusMenunggu,
+            // 'attachment' dihapus dari sini agar foto pelapor tetap ada
+            'repair_note' => $data['repair_note'] ?? null,
             'completed_at' => Carbon::now(),
         ]);
 
-        $this->logStatusChange($id, $statusMenunggu, $data['repair_note'], $data['image'] ?? null);
+        // SIMPAN FOTO TEKNISI KE LOG/TIMELINE
+        // Pastikan fungsi logStatusChange kamu menerima parameter image ke-4
+        $this->logStatusChange(
+            $id,
+            $statusMenunggu,
+            "Pekerjaan Selesai: " . ($data['repair_note'] ?? '-'),
+            $data['image'] ?? null // Foto teknisi disimpan di tabel log_histories
+        );
 
         return $ticket;
     }
@@ -306,7 +342,7 @@ class TicketRepository implements TicketRepositoryInterface
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('no_tiket', 'like', "%{$search}%")
-                      ->orWhere('title', 'like', "%{$search}%");
+                        ->orWhere('title', 'like', "%{$search}%");
                 });
             })
             ->when($filters['status'] ?? null, fn($q, $s) => $q->where('status', $s))
@@ -367,8 +403,8 @@ class TicketRepository implements TicketRepositoryInterface
                     /** @var \App\Models\Ticket $ticket */
                     $ticket->update(['status' => Ticket::STATUS_OVERDUE]);
                     $this->logStatusChange(
-                        $ticket->id, 
-                        Ticket::STATUS_OVERDUE, 
+                        $ticket->id,
+                        Ticket::STATUS_OVERDUE,
                         "Tiket melewati batas waktu penyelesaian (SLA Breach)."
                     );
                     $count++;
@@ -389,13 +425,13 @@ class TicketRepository implements TicketRepositoryInterface
         foreach ($tickets as $ticket) {
             /** @var \App\Models\Ticket $ticket */
             $ticket->update([
-                'status'       => Ticket::STATUS_SELESAI,
+                'status' => Ticket::STATUS_SELESAI,
                 'completed_at' => Carbon::now()
             ]);
-            
+
             $this->logStatusChange(
-                $ticket->id, 
-                Ticket::STATUS_SELESAI, 
+                $ticket->id,
+                Ticket::STATUS_SELESAI,
                 "Ditutup otomatis oleh sistem karena melebihi batas waktu konfirmasi 1x24 jam."
             );
         }
