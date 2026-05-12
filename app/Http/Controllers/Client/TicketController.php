@@ -20,7 +20,7 @@ class TicketController extends Controller
     {
         $this->ticketRepo = $ticketRepo;
 
-        // Pastikan hanya role Client yang bisa masuk ke sini
+        // Middleware role tetap dipertahankan untuk keamanan controller
         $this->middleware(['role:Client']);
     }
 
@@ -29,16 +29,13 @@ class TicketController extends Controller
      */
     public function index()
     {
-        $user = auth()->user(); // Ambil objek lengkap
+        // Pengecekan Permission Spatie
+        Gate::authorize('ticket.view.own');
 
+        $user = auth()->user();
         return Inertia::render('Client/Tickets/Index', [
             'tickets' => $this->ticketRepo->getMyTickets($user->id),
-            'stats' => $this->ticketRepo->getStatsByRole('Client', $user),
-
-            'breadcrumbs' => [
-                ['title' => 'Dashboard', 'href' => route('client.dashboard')],
-                ['title' => 'Riwayat Tiket', 'href' => route('client.tickets.index')],
-            ],
+            'stats' => $this->ticketRepo->getStatsByRole('Client', $user)
         ]);
     }
 
@@ -47,7 +44,7 @@ class TicketController extends Controller
      */
     public function create()
     {
-        $this->authorize('ticket.create');
+        Gate::authorize('ticket.create');
 
         return Inertia::render('Client/Tickets/Create', [
             'subcategories' => Subcategory::with('team')->get(),
@@ -60,7 +57,7 @@ class TicketController extends Controller
      */
     public function store(Request $request)
     {
-        $this->authorize('ticket.create');
+        Gate::authorize('ticket.create');
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -69,7 +66,6 @@ class TicketController extends Controller
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ]);
 
-        // Masukkan user_id pelapor ke array data
         $validated['user_id'] = Auth::id();
 
         if ($request->hasFile('attachment')) {
@@ -78,8 +74,7 @@ class TicketController extends Controller
 
         $this->ticketRepo->create($validated, 'Client');
 
-        // Redirect menggunakan path manual atau helper route Laravel (tetap aman)
-        return redirect('/client/tickets')->with('success', 'Laporan berhasil dibuat.');
+        return redirect()->route('client.tickets.index')->with('success', 'Laporan berhasil dibuat.');
     }
 
     /**
@@ -87,17 +82,23 @@ class TicketController extends Controller
      */
     public function show($id)
     {
-        // Gunakan Repo agar logic relasi (opd, subcategory, histories) terpusat di satu tempat
+        Gate::authorize('ticket.view.own');
+
         $ticket = $this->ticketRepo->getById($id);
 
-        // Security: Pastikan client hanya bisa lihat tiket dari OPD-nya sendiri
+        // Security Check: OPD harus sama
         if ($ticket->opd_id !== auth()->user()->opd_id) {
-            abort(403);
+            abort(403, 'Anda hanya dapat melihat tiket milik instansi Anda.');
         }
+
+        // Tentukan status mana saja yang membolehkan tombol konfirmasi muncul
+        $canConfirmStatus = ['Menunggu Konfirmasi'];
 
         return Inertia::render('Client/Tickets/Show', [
             'ticket' => $ticket,
-            'histories' => $this->ticketRepo->getTicketProgress($id)
+            'histories' => $this->ticketRepo->getTicketProgress($id),
+            // Kirim variabel ini ke Vue agar tombol muncul hanya di status yang tepat
+            'can_confirm' => in_array($ticket->status, $canConfirmStatus)
         ]);
     }
 
@@ -106,24 +107,24 @@ class TicketController extends Controller
      */
     public function confirm($id)
     {
+        Gate::authorize('ticket.view.own');
+
         $ticket = $this->ticketRepo->getById($id);
 
-        // SECURITY: Hanya pemilik tiket yang boleh konfirmasi
-        if ($ticket->user_id !== Auth::id()) {
+        // SECURITY: Cek kepemilikan
+        if ($ticket->opd_id !== auth()->user()->opd_id) {
             abort(403);
         }
 
-        // --- PERBAIKAN DI SINI ---
-        // Izinkan konfirmasi jika statusnya 'Menunggu Konfirmasi' ATAU 'Selesai'
-        $allowedStatuses = ['Menunggu Konfirmasi', 'Selesai'];
+        // Konsisten: Gunakan daftar status yang sama dengan fungsi show
+        $allowedStatuses = ['Menunggu Konfirmasi'];
 
         if (!in_array($ticket->status, $allowedStatuses)) {
-            return back()->with('error', 'Tiket belum bisa dikonfirmasi karena teknisi belum menyelesaikan pekerjaan.');
+            return back()->with('error', 'Tiket tidak dapat dikonfirmasi pada status saat ini.');
         }
-        // -------------------------
 
         $this->ticketRepo->confirmByClient($id);
 
-        return back()->with('success', 'Terima kasih! Tiket telah ditutup dan dinyatakan Selesai.');
+        return back()->with('success', 'Tiket telah berhasil dikonfirmasi dan dinyatakan Selesai.');
     }
 }

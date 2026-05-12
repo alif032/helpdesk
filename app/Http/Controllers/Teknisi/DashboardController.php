@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Repositories\Interfaces\TicketRepositoryInterface;
+use Illuminate\Support\Facades\Gate;
 
 class DashboardController extends Controller
 {
@@ -19,8 +20,9 @@ class DashboardController extends Controller
 
     public function index()
     {
-        $user = auth()->user();
+        Gate::authorize('dashboard.view'); 
 
+        $user = auth()->user();
         return Inertia::render('Teknisi/Dashboard', [
             // Statistik performa teknisi individu
             'stats' => $this->ticketRepo->getStatsByRole('Teknisi', $user),
@@ -32,11 +34,7 @@ class DashboardController extends Controller
             // Antrean tiket tim yang siap diambil
             'available_pool' => $this->ticketRepo->getAvailableTasks($user->team_id)
                 ->load(['subcategory', 'user']) // Penting agar nama kategori & pelapor tampil
-                ->take(5),
-
-            'breadcrumbs' => [
-                ['title' => 'Dashboard Teknisi', 'href' => route('teknisi.dashboard')],
-            ],
+                ->take(5)
         ]);
     }
 }

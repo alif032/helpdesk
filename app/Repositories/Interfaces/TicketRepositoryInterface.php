@@ -21,6 +21,7 @@ interface TicketRepositoryInterface
     public function setPending($id, $reason);
     public function forwardToOtherTeam($id, $newTeamId, $reason);
     public function getHistoryByTeam($teamId);
+    public function delegateToTechnician($id, $technicianId, $priority, $note);
 
     // --- TEKNISI ---
     public function getAvailableTasks($teamId);

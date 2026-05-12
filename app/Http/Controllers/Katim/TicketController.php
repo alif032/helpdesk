@@ -8,6 +8,7 @@ use App\Repositories\Interfaces\TicketRepositoryInterface;
 use Inertia\Inertia;
 use App\Models\User;
 use App\Models\Team;
+use Illuminate\Support\Facades\Gate;
 
 class TicketController extends Controller
 {
@@ -19,9 +20,9 @@ class TicketController extends Controller
         $this->middleware(['role:Katim']);
     }
 
-    /** Menampilkan semua tiket yang masuk ke Tim Katim */
     public function index()
     {
+        Gate::authorize('ticket.handle.team');
         $user = auth()->user();
 
         return Inertia::render('Katim/Tickets/Index', [
@@ -30,13 +31,12 @@ class TicketController extends Controller
         ]);
     }
 
-    /** Menampilkan detail tiket dan form validasi */
     public function show($id)
     {
+        Gate::authorize('ticket.handle.team');
         $ticket = $this->ticketRepo->getById($id);
         $user = auth()->user();
 
-        // Security: Pastikan Katim hanya bisa akses tiket milik timnya
         if ($ticket->team_id !== $user->team_id) {
             abort(403, 'Tiket ini bukan milik tim Anda.');
         }
@@ -44,48 +44,65 @@ class TicketController extends Controller
         return Inertia::render('Katim/Tickets/Show', [
             'ticket' => $ticket,
             'histories' => $this->ticketRepo->getTicketProgress($id),
-            'teams' => Team::all(), // Untuk keperluan forward/oper ke tim lain jika salah
+            'teams' => Team::where('id', '!=', $user->team_id)->get(), // Tim lain untuk forward
+            'technicians' => User::role('Teknisi')->where('team_id', $user->team_id)->get() // Teknisi di timnya
         ]);
     }
 
-    /** Proses Validasi & Penentuan Prioritas (Assign ke Pool Teknisi) */
     public function process(Request $request, $id)
     {
+        Gate::authorize('ticket.handle.team');
+
         $validated = $request->validate([
             'priority' => 'required|in:low,medium,high',
             'note' => 'nullable|string|max:500',
         ]);
 
-        $validated['team_id'] = auth()->user()->team_id;
         $this->ticketRepo->validateAndAssign($id, $validated);
-
-        return redirect()->back()->with('success', 'Tiket berhasil divalidasi.');
+        return redirect()->route('katim.tickets.index')->with('success', 'Tiket berhasil divalidasi dan masuk ke pool teknisi.');
     }
 
-    /** Proses Pending Tiket (Jika ada kendala tertentu) */
     public function pending(Request $request, $id)
     {
+        Gate::authorize('ticket.set_pending');
         $request->validate(['reason' => 'required|string']);
-        $this->ticketRepo->setPending($id, $request->reason);
 
-        return redirect()->back()->with('warning', 'Status tiket diubah menjadi Pending.');
+        $this->ticketRepo->setPending($id, $request->reason);
+        return back()->with('warning', 'Status tiket diubah menjadi Pending.');
     }
 
-    /** Mengalihkan tiket ke Tim lain (jika salah kategori aduan) */
-    public function forwardTeam(Request $request, $id)
+    public function forwardOtherTeam(Request $request, $id)
     {
+        Gate::authorize('ticket.forward_otherteam');
+
         $request->validate([
             'new_team_id' => 'required|exists:teams,id',
             'reason' => 'required|string'
         ]);
 
         $this->ticketRepo->forwardToOtherTeam($id, $request->new_team_id, $request->reason);
-
         return redirect()->route('katim.tickets.index')->with('success', 'Tiket telah dialihkan ke tim lain.');
+    }
+
+    public function delegate(Request $request, $id)
+    {
+        Gate::authorize('ticket.forward_technician');
+
+        $request->validate([
+            'technician_id' => 'required|exists:users,id',
+            'priority' => 'required|in:low,medium,high',
+            'note' => 'nullable|string'
+        ]);
+
+        // Fungsi ini harus ada di Repository untuk langsung mengunci teknisi
+        $this->ticketRepo->delegateToTechnician($id, $request->technician_id, $request->priority, $request->note);
+
+        return redirect()->route('katim.tickets.index')->with('success', 'Tiket berhasil didelegasikan ke teknisi.');
     }
 
     public function history()
     {
+        Gate::authorize('ticket.view.history');
         return Inertia::render('Katim/Tickets/History', [
             'history_tickets' => $this->ticketRepo->getHistoryByTeam(auth()->user()->team_id)
         ]);
