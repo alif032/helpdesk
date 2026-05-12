@@ -24,7 +24,7 @@ class RolePermissionController extends Controller
      */
     public function index()
     {
-        return Inertia::render('Admin/RolePermission', [
+        return Inertia::render('Admin/RolePermission/Index', [
             'roles' => $this->roleRepo->getAllWithPermissions(),
             'permissions' => $this->roleRepo->getAllPermissions(),
         ]);

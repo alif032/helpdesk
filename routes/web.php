@@ -49,12 +49,25 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('users', Admin\UserController::class);
         Route::resource('opd', Admin\OpdController::class);
 
-        // ROLE & PERMISISON
-        Route::resource('roles', Admin\RolePermissionController::class);
+        // -- MANAGEMENT ROLE HALAMAN UTAMA & TABLE --
+        Route::get('/roles', [Admin\RolePermissionController::class, 'index'])->name('roles.index'); 
+
+        // MENYIMPAN ROLE BARU
+        Route::post('/roles', [Admin\RolePermissionController::class, 'store'])->name('roles.store');
+
+        // MEMPERBAHARUI DATA ROLE YANG ADA & MENENTUKAN ROLE NAMA MANA YANG DIUPDATE
+        Route::put('/roles/{id}', [Admin\RolePermissionController::class, 'update'])->name('roles.update');
+
+        // MENGHAPUS ROLE (DELETE)
+        Route::delete('/roles/{id}', [Admin\RolePermissionController::class, 'destroy'])->name('roles.destroy');
+
+        // -- MANAGEMENT PERMISSION SIMPAN PERMISSION BARU --
         Route::post('/permissions/store', [Admin\RolePermissionController::class, 'storePermission'])->name('permissions.store');
+
+        // HAPUS PERMISSION BARU 
         Route::delete('/permissions/{id}', [Admin\RolePermissionController::class, 'destroyPermission'])->name('permissions.destroy');
 
-        // SLA 
+        //-- MANAGEMENT SLA -- 
         Route::get('/sla', [Admin\SlaController::class, 'index'])->name('sla.index');
         Route::post('/sla', [Admin\SlaController::class, 'store'])->name('sla.store');
     });
