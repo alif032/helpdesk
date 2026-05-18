@@ -63,7 +63,10 @@ const openDetail = (ticket: Ticket) => {
         <div class="p-6">
             <MonitoringFilter 
                 v-model:search="search" v-model:status="status" v-model:priority="priority" v-model:opd="opd"
-                :statuses="statuses" :slas="slas" :opds="opds" @filter="applyFilter" 
+                :statuses="statuses" 
+                :slas="['low', 'medium', 'high', 'urgent']" 
+                :opds="opds" 
+                @filter="applyFilter" 
             />
 
             <MonitoringTable :tickets="ticketsList" :search="search" @open-detail="openDetail" />

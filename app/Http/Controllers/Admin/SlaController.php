@@ -17,7 +17,7 @@ class SlaController extends Controller
 
     public function index()
     {
-        return Inertia::render('Admin/PengaturanSla', [
+        return Inertia::render('Admin/PengaturanSLA/Index', [
             'slas' => $this->slaRepo->getAll()
         ]);
     }
@@ -25,12 +25,12 @@ class SlaController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'urgent_priority' => 'required|integer|min:1',
-            'high_priority'   => 'required|integer|min:1',
-            'medium_priority' => 'required|integer|min:1',
-            'low_priority'    => 'required|integer|min:1',
-            'auto_close'      => 'required|integer|min:1',
-        ]);
+        'urgent_priority' => 'required|integer|min:1',
+        'high_priority'   => 'required|integer|min:1',
+        'medium_priority' => 'required|integer|min:1',
+        'low_priority'    => 'required|integer|min:1',
+        'auto_close'      => 'required|integer|min:1', 
+    ]);
 
         // MENGIRIM DATA TERVALIDASI KE REPO
         $this->slaRepo->updateSettings($validated);

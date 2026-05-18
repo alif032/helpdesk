@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('slas', function (Blueprint $table) {
             $table->id();
             $table->string('name'); 
-            $table->enum('priority', ['Urgent', 'High', 'Medium', 'Low'])->unique();
+            $table->enum('priority', ['Urgent', 'High', 'Medium', 'Low']);
             $table->integer('response_time')->default(1);
             $table->integer('resolution_time')->default(0); // Disimpan dalam menit
-            $table->integer('auto_close_days')->default(1); // Auto close dalam jam (misalnya 24 jam / 1x24 jam)
+            $table->integer('auto_close_days')->default(24); 
             $table->text('description')->nullable();
             $table->timestamps();
             $table->softDeletes();

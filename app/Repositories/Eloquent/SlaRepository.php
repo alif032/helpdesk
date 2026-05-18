@@ -28,26 +28,24 @@ class SlaRepository implements SlaRepositoryInterface
         foreach ($priorities as $p) {
             $key = strtolower($p) . '_priority';
             if (isset($data[$key])) {
-                // Menggunakan updateOrCreate agar jika data sudah ada, hanya kolom nilainya yang diubah
-                // Tanpa membuat baris baru yang bisa membuat data lama terasa 'hilang'
-                $this->model->updateOrCreate(
-                    ['priority' => $p], // Kunci unik: Priority (Urgent/High/etc)
-                    [
-                        'name'            => "SLA $p",
-                        'resolution_time' => $data[$key] * 60, // Simpan dalam menit agar konsisten
-                        'auto_close_days' => $data['auto_close'] ?? 24, // Dalam hitungan jam
-                        'description'     => "Auto-close jika tidak respon " . ($data['auto_close'] ?? 24) . " Jam",
-                        'response_time'   => 1
-                    ]
-                );
+                // PAKAI create() supaya barisnya nambah terus (jadi riwayat)
+                $this->model->create([
+                    'name'            => "SLA $p",
+                    'priority'        => $p,
+                    'resolution_time' => $data[$key] * 60,
+                    'auto_close_days' => $data['auto_close'] ?? 24,
+                    'description'     => "Perubahan pada " . now()->format('d/m/Y H:i'),
+                    'response_time'   => 1
+                ]);
             }
         }
     }
 
-    // ROBOT ADMIN UNTUK SISTEM AUTO-CLOSE TICKET
+    // SISTEM AUTO-CLOSE TICKET
+    // Mengambil latest agar dinamis dan mengambil data terbaru  
     public function handleAutoCloseTickets() 
     {
-        $settings = $this->model->latest()->first();
+        $settings = $this->model->latest()->first(); 
         $hoursLimit = $settings ? $settings->auto_close_days : 24;
 
         return Ticket::where('status', Ticket::STATUS_WAITING_CONFIRMATION)
@@ -56,7 +54,33 @@ class SlaRepository implements SlaRepositoryInterface
                 'status'        => Ticket::STATUS_SELESAI,
                 'completed_at'  => now(),
                 'system_note'   => "Tiket ditutup otomatis oleh sistem karena client tidak mengkonfirmasi dalam $hoursLimit jam."
-            ]);
+        ]);
+    }
+
+    //FUNGSI SLA PRIORITAS AKTIF KETIKA TIKET DI TENTUKA PRIORITAS OLEH KATIM
+    public function assignPriorityByKatim($ticketId, string $priority)
+    {
+        $ticket = Ticket::findOrFail($ticketId);
+        $ticket->update([
+            'priority' => $priority,
+            'sla_deadline' => null // Dipastikan NULL sampai diambil oleh teknisi
+        ]);
+    }
+
+    // FUNGSI CONTROLER Teknisi klik "Ambil Kerja" (SLA Mulai AKTFI Hitung Mundur)
+    public function startSlaByTeknisi($ticketId)
+    {
+        $ticket = Ticket::findOrFail($ticketId);
+        
+        if ($ticket->priority) {
+            $slaConfig = $this->findByPriority($ticket->priority);
+            if ($slaConfig) {
+                $ticket->update([
+                    'status' => 'PROSES', // Menyesuaikan dengan data status sistem kamu
+                    'sla_deadline' => now()->addMinutes($slaConfig->resolution_time)
+                ]);
+            }
+        }
     }
 
     // FUNGSI BOILERPLATE

@@ -36,6 +36,7 @@ class Ticket extends Model
         'status',
         'completed_at',
         'deadline',
+        'sla_deadline', //deadline umum dan deadline SLA teknisi
     ];
 
     protected $casts = [

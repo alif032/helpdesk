@@ -73,7 +73,15 @@ const formatTime = (dateString: string | undefined) => {
                             <span class="w-28 text-slate-500 font-medium">Kategori</span>
                             <span class="text-slate-800 font-bold">: {{ ticket?.subcategory?.team?.name || '-' }}</span>
                         </div>
-                        <div class="flex"><span class="w-28 text-slate-500 font-medium">Prioritas</span><span class="text-slate-800 font-bold">: {{ ticket?.priority || '-' }}</span></div>
+                        <div class="flex">
+                            <span class="w-28 text-slate-500 font-medium">Prioritas</span>
+                            <span v-if="ticket?.status?.toLowerCase() === 'baru'" class="text-amber-600 font-bold italic text-[11px]">
+                                : Menunggu Validasi Katim
+                            </span>
+                            <span v-else class="text-slate-800 font-bold uppercase">
+                                : {{ ticket?.priority }}
+                            </span>
+                        </div>
                     </div>
                 </section>
 

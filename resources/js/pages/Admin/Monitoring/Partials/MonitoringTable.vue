@@ -55,8 +55,13 @@ const getSlaClass = (priority: string | undefined) => {
                         </span>
                     </td>
                     <td class="p-4 text-center">
-                        <span :class="getSlaClass(ticket.priority)" class="px-3 py-1 rounded-md text-xs font-bold text-white shadow-sm uppercase min-w-[70px] inline-block">
-                            {{ ticket.priority || '_' }}
+                        <span v-if="ticket.status?.toLowerCase() === 'baru'" 
+                            class="px-2 py-1 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 shadow-sm uppercase animate-pulse inline-block">
+                            Menunggu Validasi Katim
+                        </span>
+
+                        <span v-else :class="getSlaClass(ticket.priority)" class="px-3 py-1 rounded-md text-xs font-bold text-white shadow-sm uppercase min-w-[70px] inline-block">
+                            {{ ticket.priority }}
                         </span>
                     </td>
                     <td class="p-4 text-center">

@@ -23,10 +23,12 @@ const emit = defineEmits(['update:search', 'update:status', 'update:priority', '
                     <option v-for="s in statuses" :key="s" :value="s">{{ s }}</option>
                 </select>
 
-                <select :value="priority" @change="$emit('update:priority', ($event.target as HTMLSelectElement).value); $emit('filter')"
+               <select :value="priority" @change="$emit('update:priority', ($event.target as HTMLSelectElement).value); $emit('filter')"
                     class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-sky-500 w-36">
                     <option value="">Priority</option>
-                    <option v-for="item in slas" :key="item.id" :value="item.name">{{ item.name }}</option>
+                    <option v-for="item in slas" :key="item" :value="item">
+                        SLA {{ item.toUpperCase() }}
+                    </option>
                 </select>
 
                 <select :value="opd" @change="$emit('update:opd', ($event.target as HTMLSelectElement).value); $emit('filter')"
