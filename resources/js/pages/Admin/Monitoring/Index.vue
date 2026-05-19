@@ -7,10 +7,17 @@ import MonitoringTable from './Partials/MonitoringTable.vue';
 import MonitoringDetailModal from './Partials/MonitoringDetailModal.vue';
 
 export interface Ticket {
-    id: number; no_tiket: string; source?: string; priority?: string; status?: string;
-    description?: string; created_at?: string;
+    id: number; 
+    no_tiket: string; 
+    source?: string; 
+    priority?: string; 
+    status?: string;
+    description?: string; 
+    created_at?: string;
+    attachment?: string | null; 
     user?: { name: string; opd?: { id: number; name: string; }; };
-    category?: { name: string }; subcategory?: { name: string; team?: { name: string } };
+    category?: { name: string }; 
+    subcategory?: { name: string; team?: { name: string } };
     histories?: any[];
 }
 

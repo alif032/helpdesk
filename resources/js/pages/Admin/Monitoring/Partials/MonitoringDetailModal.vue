@@ -53,12 +53,12 @@ const formatTime = (dateString: string | undefined) => {
                                 : {{ (ticket && ticket.user && ticket.user.opd) ? ticket.user.opd.name : '-' }}
                             </span>
                         </div>
-                       <div class="flex">
+                        <div class="flex">
                             <span class="w-28 text-slate-500 font-medium">Tanggal</span>
                             <span class="text-slate-800 font-bold">
                                 : {{ ticket?.created_at ? new Date(ticket.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, ' - ') : '-' }}
                             </span>
-                      </div>
+                        </div>
                     </div>
                 </section>
 
@@ -112,27 +112,29 @@ const formatTime = (dateString: string | undefined) => {
                                         {{ log.note }}
                                     </p>
 
-                                    <div class="mt-2 mb-2">
-                                        <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-100">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-slate-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.414 6.586a6 6 0 108.486 8.486L20.5 13"></path>
-                                                </svg>
-                                                <span class="text-[11px] font-bold text-slate-800 truncate max-w-[150px]">
-                                                    <!-- {{ log.image || log.attachment || ticket?.image || 'attachment_file.jpg' }} -->
-                                                </span>
-                                            </div>
-                                            
-                                            <div class="flex gap-3 text-[10px] font-medium italic">
-                                                <a href="#" class="text-slate-500 hover:text-sky-600">
-                                                    [ Priview ]
-                                                </a>
-                                                <a href="#" class="text-slate-500 hover:text-emerald-600">
-                                                    [ Download ]
-                                                </a>
+                                    <section v-if="log.attachment || (index === 0 && ticket.attachment)">
+                                        <div class="mt-2 mb-2">
+                                            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                                <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                                                    <svg class="w-3.5 h-3.5 text-slate-800 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.414 6.586a6 6 0 108.486 8.486L20.5 13"></path>
+                                                    </svg>
+                                                    <span class="text-[11px] font-bold text-slate-800 truncate pr-2">
+                                                        {{ log.attachment || ticket.attachment }}
+                                                    </span>
+                                                </div>
+                                                
+                                                <div class="flex gap-3 text-[10px] font-medium italic shrink-0">
+                                                    <a :href="'/storage/' + (log.attachment || ticket.attachment)" target="_blank" class="text-slate-500 hover:text-sky-600">
+                                                        [ Preview ]
+                                                    </a>
+                                                    <a :href="'/storage/' + (log.attachment || ticket.attachment)" :download="log.attachment || ticket.attachment" class="text-slate-500 hover:text-emerald-600">
+                                                        [ Download ]
+                                                    </a>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </section>
 
                                     <div class="flex items-center gap-2 mt-1">
                                         <div class="flex items-center justify-center w-4 h-4 rounded-full bg-sky-100">
@@ -147,6 +149,7 @@ const formatTime = (dateString: string | undefined) => {
                                     </div>
                                 </div>
                             </div>
+                            
                             <div v-if="ticket.histories && ticket.histories.length === 0" class="text-center py-6 text-[10px] text-slate-400 italic">
                                 Belum ada jejak aktivitas untuk tiket ini.
                             </div>

@@ -123,7 +123,7 @@ class TicketRepository implements TicketRepositoryInterface
                 'deadline' => null,
             ]);
 
-            $this->logStatusChange($ticket->id, Ticket::STATUS_BARU, "Laporan dibuat melalui $source.");
+            $this->logStatusChange($ticket->id, Ticket::STATUS_BARU, "Laporan dibuat melalui $source.", $ticket->attachment);
             return $ticket;
         });
     }
@@ -366,13 +366,18 @@ class TicketRepository implements TicketRepositoryInterface
             })
             // Filter dropdown tetap bekerja seperti biasa
             ->when($filters['status'] ?? null, fn($q, $s) => $q->where('status', $s))
-            ->when($filters['priority'] ?? null, fn($q, $p) => $q->where('priority', $p))
+            
+            // PERBAIKAN DI SINI: Mencegah tiket status 'Baru' ikut keluar saat filter priority diklik
+            ->when($filters['priority'] ?? null, function ($q, $p) {
+                return $q->where('priority', $p)
+                         ->where('status', '!=', Ticket::STATUS_BARU);
+            })
+            
             ->when($filters['opd_id'] ?? null, fn($q, $o) => $q->where('opd_id', $o))
             ->latest()
             ->paginate(10)
             ->withQueryString();
     }
-
     public function getUrgentTickets($perPage = 5)
     {
         return $this->ticket->with(['user', 'team', 'opd'])

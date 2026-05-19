@@ -37,11 +37,17 @@ class TicketController extends Controller
         $slas = Sla::all();
         $statuses = ['Baru', 'Proses', 'Selesai', 'Pending', 'Overdue'];
 
-        // UBAH BARIS INI: Gunakan fungsi yang sudah mendukung filter
+        // Gunakan fungsi yang sudah mendukung filter
         $tickets = $this->ticketRepository->getFilteredTickets($request->all());
 
-        // loadMissing tetap dibiarkan jika perlu tambahan relasi
-        $tickets->loadMissing(['user.opd', 'histories.user', 'subcategory.team']);
+        // PERBAIKAN: Mengurutkan history agar urutannya runtut (Client selalu di baris pertama)
+        $tickets->loadMissing([
+            'user.opd', 
+            'histories' => function($query) {
+                $query->orderBy('created_at', 'asc')->with('user');
+            }, 
+            'subcategory.team'
+        ]);
 
         return Inertia::render('Admin/Monitoring/Index', [
             'tickets'  => $tickets,
