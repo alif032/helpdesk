@@ -18,6 +18,7 @@ class UserController extends Controller
     public function __construct(UserRepositoryInterface $userRepo)
     {
         $this->userRepo = $userRepo; // Injeksi Repository
+        $this->middleware('permission:user.manage')->only(['index', 'store', 'update', 'destroy']);
     }
 
     /**

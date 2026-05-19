@@ -25,6 +25,8 @@ class TicketController extends Controller
     ) {
         $this->ticketRepository = $ticketRepository;
         $this->slaRepository = $slaRepository;
+        $this->middleware('permission:ticket.view.all')->only('monitoring');
+        $this->middleware('permission:sla.manage')->only('storeSla');
     }
 
     /**

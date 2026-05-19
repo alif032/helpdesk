@@ -13,6 +13,7 @@ class SlaController extends Controller
     public function __construct(SlaRepositoryInterface $slaRepo)
     {
         $this->slaRepo = $slaRepo;
+        $this->middleware('permission:sla.manage')->only(['index', 'store']);
     }
 
     public function index()

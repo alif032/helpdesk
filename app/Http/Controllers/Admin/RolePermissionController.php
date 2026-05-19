@@ -17,6 +17,9 @@ class RolePermissionController extends Controller
     public function __construct(RoleRepositoryInterface $roleRepo)
     {
         $this->roleRepo = $roleRepo;
+        $this->middleware('permission:role.manage')->only([
+            'index', 'store', 'storePermission', 'update', 'destroy', 'destroyPermission', 'restore'
+        ]);
     }
 
     /**
