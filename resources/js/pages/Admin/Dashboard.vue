@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/app/AppSidebarLayout.vue';
 import { Head, Link } from '@inertiajs/vue3'; 
 import type { BreadcrumbItem } from '@/types'; 
 import VueApexCharts from 'vue3-apexcharts'; 
+import type { ApexOptions } from 'apexcharts';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: '', href: '/admin/dashboard' },
@@ -32,7 +33,7 @@ const props = defineProps<DashboardProps>();
 
 // GRAPH CONFIGURATION
 // Menggunakan computed agar data grafik menyesuaikan dengan props yang dikirim dari Controller
-const chartOptions = computed(() => ({
+const chartOptions = computed<any>(() => ({
     chart: {
         id: 'ticket-chart',
         toolbar: { show: false },
