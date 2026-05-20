@@ -16,41 +16,47 @@ class TicketController extends Controller
     protected $ticketRepository;
     protected $slaRepository;
 
-    /**
-     * Constructor untuk menghubungkan interface ke controller.
-     */
+    // MENGHUBUNGKAN INTERFACE KE CONTROLLER
     public function __construct(
         TicketRepositoryInterface $ticketRepository,
         SlaRepositoryInterface $slaRepository
     ) {
         $this->ticketRepository = $ticketRepository;
         $this->slaRepository = $slaRepository;
+
+        // Memasang hak akses yang hanya boleh membuka monitoring
         $this->middleware('permission:ticket.view.all')->only('monitoring');
         $this->middleware('permission:sla.manage')->only('storeSla');
     }
 
-    /**
-     * Menampilkan halaman monitoring tiket untuk Admin.
-     */
-    // Tambahkan Request $request di dalam kurung
+   
+    // MENAMPILKAN HALAMAN MONITROING (ADMIN)
     public function monitoring(Request $request) 
     {
-        $opds = Opd::all();
+        //Mengambil seluruh data opd database untuk fitur filter 
+        $opds = Opd::all(); 
+        
+        //Mengambil seluruh data Sla dari database
         $slas = Sla::all();
+
+        //Membuat array statis berisi daftar priority untuk dropdown filter
         $statuses = ['Baru', 'Proses', 'Selesai', 'Pending', 'Overdue'];
 
-        // Gunakan fungsi yang sudah mendukung filter
+        //Mengambil data ticket disaring dari repository sesuai  parameter pencarian
         $tickets = $this->ticketRepository->getFilteredTickets($request->all());
 
-        // PERBAIKAN: Mengurutkan history agar urutannya runtut (Client selalu di baris pertama)
+        //Mengurutkan history agar urutannya runtut (Client selalu di baris pertama)
         $tickets->loadMissing([
             'user.opd', 
             'histories' => function($query) {
+                //Mengurutkan riwayat waktu dari yang paling lama ke terbaru dan mengubah statusnya
                 $query->orderBy('created_at', 'asc')->with('user');
             }, 
+            //Memuat data subkategori tiket beserta tim teknis yang bertanggung jawab
             'subcategory.team'
         ]);
 
+        // Merender dan membuka halaman tampilan Vue yang terletak di folder 'Admin/Monitoring/Index'
         return Inertia::render('Admin/Monitoring/Index', [
             'tickets'  => $tickets,
             'opds'     => $opds,
@@ -60,12 +66,10 @@ class TicketController extends Controller
         ]);
     }
 
-    /**
-     * Menyimpan atau memperbarui pengaturan SLA dari admin.
-     */
+    // MENYIMPAN DAN MEMPERBAHARUI PENGATURAN SLA (ADMIN)
     public function storeSla(Request $request)
     {
-        // Validasi inputan form SLA
+        // Validasi inputan dari PengaturanSLA
         $request->validate([
             'urgent_priority' => 'required|numeric',
             'high_priority' => 'required|numeric',
@@ -74,7 +78,7 @@ class TicketController extends Controller
             'auto_close' => 'required|numeric',
         ]);
 
-        // Meneruskan ke SlaRepository
+        // Meneruskan data ke SlaRepository
         $this->slaRepository->updateSettings($request->all());
 
         return redirect()->back()->with('success', 'Berhasil memperbarui pengaturan SLA!');

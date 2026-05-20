@@ -21,13 +21,13 @@ class UserController extends Controller
         $this->middleware('permission:user.manage')->only(['index', 'store', 'update', 'destroy']);
     }
 
-    /**
-     * Menampilkan daftar user dan memfilter berdasarkan request.
-     */
+   // MENAMPILKAN DAFTAR USER SERTA FILTER BERDASARKAN REQUEST
     public function index(Request $request)
     {
+        //Mengambil data yang sudah di saring sesuai parameter  pencarian/filter
         $users = $this->userRepo->getFilteredUsers($request->all());
 
+        // Merender  dan membuka halaman vue managementUser (ADMIN)
         return Inertia::render('Admin/ManagementUser/Index', [
             'users' => $users,
             'roles' => Role::all(),
@@ -37,11 +37,10 @@ class UserController extends Controller
         ]);
     }
 
-    /**
-     * Menyimpan pengguna baru ke dalam database.
-     */
+    //MENYIMPAN DATA PENGGUNA BARU KEDALAM DATABASE
     public function store(Request $request)
     {
+        //Memvalidasi data input dari form tambah user sebelum diproses oleh database
         $request->validate([
             'name'     => 'required',
             'email'    => 'required|email|unique:users,email',
@@ -63,11 +62,10 @@ class UserController extends Controller
         return redirect()->back()->with('success', 'User berhasil ditambahkan');
     }
 
-    /**
-     * Memperbarui data pengguna berdasarkan ID.
-     */
+    //MEMPERBAHARUI DATA PENGGUNA BERDASARKAN ID
     public function update(Request $request, $id)
     {
+        //Memvalidasi indut data from edit user sebelum diproses pembaruan data
         $request->validate([
             'name'   => 'required',
             'email'  => 'required|email|unique:users,email,'.$id,
@@ -83,17 +81,19 @@ class UserController extends Controller
             $data['bidang'] = null;
         }
 
+        //Memanggil fungsi upadte pada repository sesuai ID
         $this->userRepo->update($id, $data, $request->role);
 
         return redirect()->back()->with('message', 'Data berhasil diperbarui!');
     }
 
-    /**
-     * Menghapus data pengguna menggunakan soft delete.
-     */
+   //FUNGSI HAPUS DATA MENGGUNAKAN SOFTDELETE
     public function destroy($id)
     {
+        //Menghapus data berdasarkan ID
         $this->userRepo->delete($id);
+
+        //kembali ke halaman sebelumnya jika succes
         return redirect()->back();
     }
 }

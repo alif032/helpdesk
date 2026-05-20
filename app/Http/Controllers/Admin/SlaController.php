@@ -12,17 +12,23 @@ class SlaController extends Controller
 
     public function __construct(SlaRepositoryInterface $slaRepo)
     {
+        // Menyimpan objek $slaRep untuk dipakai fungsi lain
         $this->slaRepo = $slaRepo;
+
+        // Memasang Hak Akses Permission
         $this->middleware('permission:sla.manage')->only(['index', 'store']);
     }
 
+    // MENAMPILKAN HALAMAN PENGATURAN SLA
     public function index()
     {
         return Inertia::render('Admin/PengaturanSLA/Index', [
+            // Mengambil semua data dari database melalui repository
             'slas' => $this->slaRepo->getAll()
         ]);
     }
 
+    // MENYIMPAN DAN PEMBARUAN DATA 
     public function store(Request $request)
     {
         $validated = $request->validate([
