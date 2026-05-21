@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Ticket } from '../Index.vue';
 
+// Menerima data porps dari Index.vue
 defineProps<{
     isOpen: boolean;
     ticket: Ticket | null;
@@ -8,6 +9,7 @@ defineProps<{
 
 const emit = defineEmits(['close']);
 
+// Fungsi untuk menentukan warna latar belakang badge statusnya
 const getStatusClass = (status: string | undefined) => {
     const s = status?.toLowerCase() || '';
     if (s === 'baru') return 'bg-blue-600';
@@ -16,10 +18,11 @@ const getStatusClass = (status: string | undefined) => {
     return 'bg-gray-400';
 };
 
+// Fungsi untuk mengubah format tanggal-jam menjadi JAM
 const formatTime = (dateString: string | undefined) => {
     if (!dateString) return '00 : 00';
     const date = new Date(dateString);
-    return date.toLocaleTimeString('id-ID', { 
+    return date.toLocaleTimeString('id-ID', {
         hour: '2-digit', 
         minute: '2-digit',
         hour12: false 
@@ -28,6 +31,7 @@ const formatTime = (dateString: string | undefined) => {
 </script>
 
 <template>
+    <!-- MENAMPILKAN FUNGSI MODAL IS-OPEN -->
     <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="$emit('close')"></div>
         
@@ -41,6 +45,7 @@ const formatTime = (dateString: string | undefined) => {
                 </span>
             </div>
 
+            <!-- Bagian Konten Utama Modal (Bisa di-scroll vertikal jika teks melebihi 70% tinggi layar) -->
             <div class="p-6 space-y-6 overflow-y-auto max-h-[70vh]">
                 <section>
                     <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Informasi Tiket</p>
@@ -53,15 +58,17 @@ const formatTime = (dateString: string | undefined) => {
                                 : {{ (ticket && ticket.user && ticket.user.opd) ? ticket.user.opd.name : '-' }}
                             </span>
                         </div>
-                       <div class="flex">
+                        <!-- Menampilkan tanggal dibuat yang diformat ke format Indonesia (DD - MM - YYYY) -->
+                        <div class="flex">
                             <span class="w-28 text-slate-500 font-medium">Tanggal</span>
                             <span class="text-slate-800 font-bold">
                                 : {{ ticket?.created_at ? new Date(ticket.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, ' - ') : '-' }}
                             </span>
-                      </div>
+                        </div>
                     </div>
                 </section>
 
+                <!-- Menampilkan klasifikasi kategori dan prioritas -->
                 <section>
                     <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Kategori</p>
                     <div class="grid grid-cols-1 gap-y-2 text-xs border-t border-slate-100 pt-3">
@@ -73,10 +80,19 @@ const formatTime = (dateString: string | undefined) => {
                             <span class="w-28 text-slate-500 font-medium">Kategori</span>
                             <span class="text-slate-800 font-bold">: {{ ticket?.subcategory?.team?.name || '-' }}</span>
                         </div>
-                        <div class="flex"><span class="w-28 text-slate-500 font-medium">Prioritas</span><span class="text-slate-800 font-bold">: {{ ticket?.priority || '-' }}</span></div>
+                        <div class="flex">
+                            <span class="w-28 text-slate-500 font-medium">Prioritas</span>
+                            <span v-if="ticket?.status?.toLowerCase() === 'baru'" class="text-amber-600 font-bold italic text-[11px]">
+                                : Menunggu Validasi Katim
+                            </span>
+                            <span v-else class="text-slate-800 font-bold uppercase">
+                                : {{ ticket?.priority }}
+                            </span>
+                        </div>
                     </div>
                 </section>
 
+                <!-- Menampilkan isi teks uraian deskripsi masalah -->
                 <section>
                     <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Deskripsi</p>
                     <div class="bg-slate-50 p-4 rounded-xl text-xs text-slate-600 leading-relaxed border border-slate-100 italic">
@@ -84,6 +100,7 @@ const formatTime = (dateString: string | undefined) => {
                     </div>
                 </section>
 
+                <!-- Menampilkan Log Riwayat Perjalanan Status (Timeline Progress) -->
                 <section>
                     <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Progress Ticket</p>
                     <div class="space-y-0 border-t border-slate-100 pt-4 relative">
@@ -104,28 +121,32 @@ const formatTime = (dateString: string | undefined) => {
                                         {{ log.note }}
                                     </p>
 
-                                    <div class="mt-2 mb-2">
-                                        <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-100">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-slate-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.414 6.586a6 6 0 108.486 8.486L20.5 13"></path>
-                                                </svg>
-                                                <span class="text-[11px] font-bold text-slate-800 truncate max-w-[150px]">
-                                                    <!-- {{ log.image || log.attachment || ticket?.image || 'attachment_file.jpg' }} -->
-                                                </span>
-                                            </div>
-                                            
-                                            <div class="flex gap-3 text-[10px] font-medium italic">
-                                                <a href="#" class="text-slate-500 hover:text-sky-600">
-                                                    [ Priview ]
-                                                </a>
-                                                <a href="#" class="text-slate-500 hover:text-emerald-600">
-                                                    [ Download ]
-                                                </a>
+                                    <!-- SUB-KONTEN LAMPIRAN - Muncul jika ada file lampiran di log, atau berkas lampiran utama di index pertama -->
+                                    <section v-if="log.attachment || (index === 0 && ticket.attachment)">
+                                        <div class="mt-2 mb-2">
+                                            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                                <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                                                    <svg class="w-3.5 h-3.5 text-slate-800 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.414 6.586a6 6 0 108.486 8.486L20.5 13"></path>
+                                                    </svg>
+                                                    <span class="text-[11px] font-bold text-slate-800 truncate pr-2">
+                                                        {{ log.attachment || ticket.attachment }}
+                                                    </span>
+                                                </div>
+                                                <!-- Tombol Aksi - Preview Dan Download -->
+                                                <div class="flex gap-3 text-[10px] font-medium italic shrink-0">
+                                                    <a :href="'/storage/' + (log.attachment || ticket.attachment)" target="_blank" class="text-slate-500 hover:text-sky-600">
+                                                        [ Preview ]
+                                                    </a>
+                                                    <a :href="'/storage/' + (log.attachment || ticket.attachment)" :download="log.attachment || ticket.attachment" class="text-slate-500 hover:text-emerald-600">
+                                                        [ Download ]
+                                                    </a>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
+                                    </section>
 
+                                    <!-- Menampilkan info jam terjadinya aktivitas perubahan status (Menggunakan fungsi formatTime) -->
                                     <div class="flex items-center gap-2 mt-1">
                                         <div class="flex items-center justify-center w-4 h-4 rounded-full bg-sky-100">
                                             <svg class="w-2.5 h-2.5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -139,6 +160,7 @@ const formatTime = (dateString: string | undefined) => {
                                     </div>
                                 </div>
                             </div>
+                            <!-- Kondisi alternatif jika histories kosong / tidak memiliki log aktivitas sama sekali -->
                             <div v-if="ticket.histories && ticket.histories.length === 0" class="text-center py-6 text-[10px] text-slate-400 italic">
                                 Belum ada jejak aktivitas untuk tiket ini.
                             </div>
@@ -147,6 +169,7 @@ const formatTime = (dateString: string | undefined) => {
                 </section>
             </div>
 
+            <!-- Bagian Bawah (Footer) Modal - Menampung Tombol Aksi Penutup -->
             <div class="p-5 bg-slate-50 border-t border-slate-100 text-center">
                 <button @click="$emit('close')" class="w-full py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm active:scale-[0.98]">
                     Tutup

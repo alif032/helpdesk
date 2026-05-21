@@ -10,23 +10,24 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    // 1. Konsisten menggunakan nama property yang didefinisikan
+    // Konsisten menggunakan nama property yang didefinisikan
     protected $ticketRepository;
 
     public function __construct(TicketRepositoryInterface $ticketRepository)
     {
         $this->ticketRepository = $ticketRepository;
+        $this->middleware('permission:dashboard.view')->only('index');
     }
 
     public function index()
     {
-        // 1. Inisialisasi data grafik
+        // Inisialisasi data grafik
         $chartData = [
             'categories' => [],
             'data'       => [],
         ];
 
-        // 2. Loop untuk mengambil data tiket per bulan (7 bulan terakhir)
+        // Loop untuk mengambil data tiket per bulan (7 bulan terakhir)
         for ($i = 6; $i >= 0; $i--) {
             $month = now()->subMonths($i);
             
@@ -41,7 +42,7 @@ class DashboardController extends Controller
             $chartData['data'][] = $ticketCount;
         }
 
-        // 3. Mengambil data untuk tabel "Tiket yang Membutuhkan Perhatian"
+        // Mengambil data untuk tabel "Tiket yang Membutuhkan Perhatian"
         // Hanya menarik data tiket dengan prioritas 'Tinggi' atau 'High'
         $urgentTickets = Ticket::where(function($query) {
             $query->where('priority', 'Tinggi')
@@ -50,7 +51,6 @@ class DashboardController extends Controller
         ->orderBy('updated_at', 'desc')
         ->paginate(5);
 
-        // Perbaikan cara pengiriman data ke Inertia (menggunakan key => value)
         // Pastikan memanggil $this->ticketRepository (sesuai nama di constructor)
         return Inertia::render('Admin/Dashboard', [
             'stats'         => $this->ticketRepository->getStatsByRole('Admin', auth()->user()),

@@ -13,6 +13,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close-add', 'close-edit', 'cancel-add', 'cancel-edit', 'show-incomplete', 'success']);
 
+//menampung data pembuatan user baru beserta nilai defaultnya
 const form = useForm({
     name: '', opd_id: '', email: '', password: '', role: '', team_id: '', status: 'Aktif' 
 });
@@ -48,6 +49,7 @@ watch(
     { immediate: true, deep: true } // Penting agar data langsung terdeteksi
 );
 
+//Memvalidasi kelengkapan form tambah
 const validateAndSubmit = () => {
     if (!form.name || !form.email || !form.opd_id || !form.role || !form.password) {
         emit('show-incomplete');
@@ -63,6 +65,7 @@ const validateAndSubmit = () => {
     });
 };
 
+//Memvalidasi kelengkapan data form ubah
 const validateAndUpdate = () => {
     if (!editForm.name || !editForm.email || !editForm.opd_id || !editForm.role) {
         emit('show-incomplete');
@@ -80,6 +83,7 @@ const validateAndUpdate = () => {
 
 <template>
     <Teleport to="body">
+        <!-- MODAL TAMBAH USER (ADD MODAL) -->
         <div v-if="isOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div class="bg-white rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden">
                 <div class="bg-slate-600 p-4 text-white font-bold flex items-center">
@@ -138,6 +142,7 @@ const validateAndUpdate = () => {
             </div>
         </div>
 
+        <!-- MODAL EDIT USER (EDIT MODAL) -->
         <div v-if="isEditOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div class="bg-white rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden">
                 <div class="bg-slate-600 p-4 text-white font-bold flex justify-between items-center">

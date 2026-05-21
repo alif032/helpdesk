@@ -2,12 +2,30 @@
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { store } from '@/routes/login';
 import { Loader2 } from 'lucide-vue-next';
+import { onMounted } from 'vue'; 
 
 defineProps<{
     status?: string;
     canResetPassword: boolean;
     canRegister: boolean;
 }>();
+
+// 2. PAKSA CLOUDFLARE RENDER ULANG SAAT HALAMAN DIBUKA
+onMounted(() => {
+    // Memeriksa apakah script Cloudflare sudah siap di browser
+    if ((window as any).turnstile) {
+        (window as any).turnstile.render('#captcha-container', {
+            sitekey: '0x4AAAAAADTgRJLxVx8TgFGH',
+            theme: 'dark',
+        });
+    }
+});
+
+// LOGIKA TAMBAHAN POIN 2: Menangkap token dari Cloudflare Turnstile sebelum dikirim ke backend
+const handleLoginSubmit = (event: Event) => {
+    const turnstileResponse = (document.getElementsByName('cf-turnstile-response')[0] as HTMLInputElement)?.value;
+    (store.form() as any).data.captcha_token = turnstileResponse;
+};
 </script>
 
 <template>
@@ -31,6 +49,7 @@ defineProps<{
                 <Form 
                     v-bind="store.form()" 
                     v-slot="{ errors, processing }" 
+                    @submit="handleLoginSubmit"
                     class="space-y-8"
                 >
                     <div class="relative border-b border-white/50 pb-1 focus-within:border-white transition-colors">
@@ -65,6 +84,10 @@ defineProps<{
                         <Link v-if="canResetPassword" href="/forgot-password" class="hover:text-white hover:underline">
                             Forgot Password?
                         </Link>
+                    </div>
+
+                    <div class="flex justify-center my-4">
+                        <div id="captcha-container"></div>
                     </div>
 
                     <button 

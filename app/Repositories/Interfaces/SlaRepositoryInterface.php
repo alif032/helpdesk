@@ -11,4 +11,6 @@ interface SlaRepositoryInterface
     public function findByPriority(string $priority);
     public function updateSettings(array $settings);
     public function handleAutoCloseTickets();
+    public function assignPriorityByKatim($ticketId, string $priority);
+    public function startSlaByTeknisi($ticketId);
 }

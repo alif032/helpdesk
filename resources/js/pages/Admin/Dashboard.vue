@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/app/AppSidebarLayout.vue';
 import { Head, Link } from '@inertiajs/vue3'; 
 import type { BreadcrumbItem } from '@/types'; 
 import VueApexCharts from 'vue3-apexcharts'; 
+import type { ApexOptions } from 'apexcharts';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: '', href: '/admin/dashboard' },
@@ -32,7 +33,7 @@ const props = defineProps<DashboardProps>();
 
 // GRAPH CONFIGURATION
 // Menggunakan computed agar data grafik menyesuaikan dengan props yang dikirim dari Controller
-const chartOptions = computed(() => ({
+const chartOptions = computed<any>(() => ({
     chart: {
         id: 'ticket-chart',
         toolbar: { show: false },
@@ -51,10 +52,18 @@ const chartOptions = computed(() => ({
         axisBorder: { show: false },
     },
     yaxis: {
+        // 1. Mulai dari 0
         min: 0,
-        // Y-axis max menyesuaikan data tertinggi + 50
-        max: props.chartData?.data ? Math.max(...props.chartData.data) + 50 : 500,
+        // 2. Kunci batas atas di 100 agar angka desimal kecil tidak merusak skala pembagian
+        max: 100,
+        // 3. Bagi menjadi 5 bagian horizontal (100 / 5 = 20). Menghasilkan angka pas: 0, 20, 40, 60, 80, 100
         tickAmount: 5,
+        labels: {
+            formatter: function (val: number) {
+                // 4. Pastikan angka dibulatkan sempurna tanpa ada pecahan .0 atau .4 di belakangnya
+                return Math.round(val);
+            }
+        }
     },
     grid: {
         borderColor: '#f1f1f1',
@@ -64,7 +73,8 @@ const chartOptions = computed(() => ({
 const chartSeries = computed(() => [
     {
         name: 'Tickets',
-        data: props.chartData?.data || [180, 250, 120, 300, 420, 180, 110]
+        // Memberikan default data di bawah 100 agar visual grafik langsung pas dan muncul batangnya
+        data: props.chartData?.data || [18, 25, 12, 30, 42, 18, 11]
     }
 ]);
 </script>
@@ -99,7 +109,7 @@ const chartSeries = computed(() => [
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 
                 <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                    <h4 class="font-bold text-gray-800 mb-6 uppercase tracking-widest text-sm">Grafik Tickets</h4>
+                    <h4 class="font-bold text-gray-800 mb-6 uppercase tracking-widest text-sm">Grafik Bulanan Tickets</h4>
                     <div class="h-72">
                         <VueApexCharts 
                             type="bar" 
