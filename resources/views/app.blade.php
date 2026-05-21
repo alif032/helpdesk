@@ -4,6 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- PENERAPAN CAPCHA CLOUDEFLARE -->
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
     {{-- Inline script to detect system dark mode preference and apply it immediately --}}
     <script>
