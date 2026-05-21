@@ -20,7 +20,6 @@ class TicketController extends Controller
     {
         $this->ticketRepo = $ticketRepo;
 
-        // Middleware role tetap dipertahankan untuk keamanan controller
         $this->middleware(['role:Client']);
     }
 
@@ -86,18 +85,15 @@ class TicketController extends Controller
 
         $ticket = $this->ticketRepo->getById($id);
 
-        // Security Check: OPD harus sama
         if ($ticket->opd_id !== auth()->user()->opd_id) {
             abort(403, 'Anda hanya dapat melihat tiket milik instansi Anda.');
         }
 
-        // Tentukan status mana saja yang membolehkan tombol konfirmasi muncul
         $canConfirmStatus = ['Menunggu Konfirmasi'];
 
         return Inertia::render('Client/Tickets/Show', [
             'ticket' => $ticket,
             'histories' => $this->ticketRepo->getTicketProgress($id),
-            // Kirim variabel ini ke Vue agar tombol muncul hanya di status yang tepat
             'can_confirm' => in_array($ticket->status, $canConfirmStatus)
         ]);
     }
@@ -111,12 +107,10 @@ class TicketController extends Controller
 
         $ticket = $this->ticketRepo->getById($id);
 
-        // SECURITY: Cek kepemilikan
         if ($ticket->opd_id !== auth()->user()->opd_id) {
             abort(403);
         }
 
-        // Konsisten: Gunakan daftar status yang sama dengan fungsi show
         $allowedStatuses = ['Menunggu Konfirmasi'];
 
         if (!in_array($ticket->status, $allowedStatuses)) {
@@ -126,5 +120,31 @@ class TicketController extends Controller
         $this->ticketRepo->confirmByClient($id);
 
         return back()->with('success', 'Tiket telah berhasil dikonfirmasi dan dinyatakan Selesai.');
+    }
+
+    /**
+     * Unggah Lampiran Susulan
+     */
+    public function uploadAttachment(Request $request, $id)
+    {
+        Gate::authorize('ticket.view.own');
+
+        $request->validate([
+            'attachment' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
+        ]);
+
+        $ticket = $this->ticketRepo->getById($id);
+
+        if ($ticket->opd_id !== auth()->user()->opd_id) {
+            abort(403, 'Anda hanya dapat mengelola tiket milik instansi Anda.');
+        }
+
+        if ($request->hasFile('attachment')) {
+            $path = $request->file('attachment')->store('tickets/attachments', 'public');
+
+            $this->ticketRepo->updateAttachment($id, $path);
+        }
+
+        return back()->with('success', 'Lampiran berhasil ditambahkan.');
     }
 }

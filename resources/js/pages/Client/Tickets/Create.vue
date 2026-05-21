@@ -17,6 +17,7 @@ const form = useForm({
 const submit = () => {
     form.post('/client/tickets', { 
         forceFormData: true,
+        preserveScroll: true,
     })
 }
 </script>
@@ -24,72 +25,98 @@ const submit = () => {
 <template>
     <Head title="Buat Laporan" />
     <AppLayout>
-        <div class="p-8 max-w-4xl">
-            <h1 class="text-2xl font-bold mb-6">Buat Laporan</h1>
-            
-            <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                <form @submit.prevent="submit" class="space-y-5">
-                    <div>
-                        <label class="block font-medium mb-1 text-gray-700">Nama Pelapor / Instansi</label>
-                        <input 
-                            type="text" 
-                            :value="auth_user?.opd?.name || 'Data OPD Tidak Terdeteksi'" 
-                            readonly 
-                            class="w-full bg-gray-100 border border-gray-300 rounded-md p-2.5 text-gray-500 cursor-not-allowed" 
-                        />
-                    </div>
+        <!-- Container Utama: Dibuat Flex untuk memastikan konten benar-benar di tengah secara horizontal -->
+        <div class="min-h-screen py-12 px-4 flex justify-center">
+            <div class="w-full max-w-2xl">
+                
+                <!-- Judul & Deskripsi Singkat -->
+                <div class="text-center mb-10">
+                    <h1 class="text-2xl font-bold text-slate-900">Buat Laporan</h1>
+                    <p class="text-slate-500 text-sm mt-2">Silakan isi formulir di bawah ini secara lengkap.</p>
+                </div>
 
-                    <div>
-                        <label class="block font-medium mb-1 text-gray-700">Sub Kategori</label>
-                        <select v-model="form.subcategory_id" required class="w-full border border-gray-300 rounded-md p-2.5 outline-none focus:border-blue-500">
-                            <option value="" disabled>Pilih Kategori Kendala</option>
-                            <option v-for="sub in subcategories" :key="sub.id" :value="sub.id">
-                                {{ sub.name }}
-                            </option>
-                        </select>
-                    </div>
+                <!-- Card Form -->
+                <div class="bg-white border border-slate-200 rounded-xl p-8 shadow-sm">
+                    <form @submit.prevent="submit" class="space-y-6">
+                        
+                        <!-- Informasi Pelapor (Gaya Read-only yang rapi) -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-slate-100">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nama Pelapor</label>
+                                <p class="text-sm font-medium text-slate-700">{{ auth_user?.name }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Instansi / OPD</label>
+                                <p class="text-sm font-medium text-slate-700">{{ auth_user?.opd?.name || '-' }}</p>
+                            </div>
+                        </div>
 
-                    <div>
-                        <label class="block font-medium mb-1 text-gray-700">Judul Aduan</label>
-                        <input 
-                            type="text" 
-                            v-model="form.title" 
-                            placeholder="Contoh: Aplikasi Absensi Tidak Bisa Login" 
-                            required 
-                            class="w-full border border-gray-300 rounded-md p-2.5 outline-none focus:border-blue-500" 
-                        />
-                    </div>
+                        <!-- Input Sub Kategori -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">Kategori Kendala</label>
+                            <select v-model="form.subcategory_id" required 
+                                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all">
+                                <option value="" disabled>Pilih Kategori...</option>
+                                <option v-for="sub in subcategories" :key="sub.id" :value="sub.id">
+                                    {{ sub.name }}
+                                </option>
+                            </select>
+                        </div>
 
-                    <div>
-                        <label class="block font-medium mb-1 text-gray-700">Deskripsi Masalah</label>
-                        <textarea 
-                            v-model="form.description" 
-                            rows="5" 
-                            placeholder="Jelaskan secara detail kendala yang dialami..." 
-                            required 
-                            class="w-full border border-gray-300 rounded-md p-2.5 outline-none focus:border-blue-500"
-                        ></textarea>
-                    </div>
+                        <!-- Input Judul -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">Judul Laporan</label>
+                            <input 
+                                type="text" 
+                                v-model="form.title" 
+                                placeholder="Apa kendala yang Anda alami?" 
+                                required 
+                                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all" 
+                            />
+                        </div>
 
-                    <div>
-                        <label class="block font-medium mb-1 text-gray-700">Lampiran Bukti (Opsional)</label>
-                        <input 
-                            type="file" 
-                            @input="form.attachment = ($event.target as HTMLInputElement).files?.[0] || null" 
-                            class="w-full border border-gray-300 rounded-md p-2 text-sm file:mr-4 file:py-2 file:px-4 file:border-0 file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200" 
-                        />
-                    </div>
+                        <!-- Input Deskripsi -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">Deskripsi Masalah</label>
+                            <textarea 
+                                v-model="form.description" 
+                                rows="5" 
+                                placeholder="Jelaskan secara detail..." 
+                                required 
+                                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none"
+                            ></textarea>
+                        </div>
 
-                    <div class="pt-2">
-                        <button 
-                            type="submit" 
-                            :disabled="form.processing" 
-                            class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-8 rounded-md transition-all disabled:opacity-50"
-                        >
-                            {{ form.processing ? 'Sedang Mengirim...' : 'Kirim Laporan' }}
-                        </button>
-                    </div>
-                </form>
+                        <!-- Input Lampiran -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">Lampiran Bukti (Opsional)</label>
+                            <input 
+                                type="file" 
+                                @input="form.attachment = ($event.target as HTMLInputElement).files?.[0] || null" 
+                                class="w-full text-xs text-slate-500
+                                    file:mr-4 file:py-2 file:px-4
+                                    file:rounded-md file:border-0
+                                    file:text-xs file:font-bold
+                                    file:bg-slate-100 file:text-slate-600
+                                    hover:file:bg-slate-200 cursor-pointer transition-all" 
+                            />
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="pt-4 text-center">
+                            <button 
+                                type="submit" 
+                                :disabled="form.processing" 
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-all disabled:opacity-50 shadow-sm"
+                            >
+                                {{ form.processing ? 'Sedang Mengirim...' : 'Kirim Laporan' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Footer Info -->
+                <p class="text-center text-[10px] text-slate-400 mt-6 uppercase tracking-[0.2em]">Layanan Helpdesk</p>
             </div>
         </div>
     </AppLayout>

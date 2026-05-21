@@ -20,6 +20,7 @@ return new class extends Migration {
             $table->foreignId('team_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('technician_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('subcategory_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('source_information_id')->constrained('source_information')->onDelete('restrict');
 
             // Konten
             $table->string('title');

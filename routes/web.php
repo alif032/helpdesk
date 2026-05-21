@@ -39,18 +39,18 @@ Route::middleware(['auth'])->group(function () {
     // --- GRUP ADMIN (Monitoring & Management) ---
     Route::prefix('admin')->middleware('role:Admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
-        
+
         // MONITORING TIKET
         Route::get('/monitoring-ticket', [Admin\TicketController::class, 'monitoring'])->name('monitoring-ticket');
         Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('tickets');
         Route::get('/tickets/history', [Admin\TicketController::class, 'history'])->name('tickets.history');
-        
+
         // MANGEMENT USER
         Route::resource('users', Admin\UserController::class);
         Route::resource('opd', Admin\OpdController::class);
 
         // -- MANAGEMENT ROLE HALAMAN UTAMA & TABLE --
-        Route::get('/roles', [Admin\RolePermissionController::class, 'index'])->name('roles.index'); 
+        Route::get('/roles', [Admin\RolePermissionController::class, 'index'])->name('roles.index');
 
         // MENYIMPAN ROLE BARU
         Route::post('/roles', [Admin\RolePermissionController::class, 'store'])->name('roles.store');
@@ -81,6 +81,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/create', [Helpdesk\TicketController::class, 'create'])->middleware('can:ticket.create')->name('create');
             Route::post('/', [Helpdesk\TicketController::class, 'store'])->middleware('can:ticket.create')->name('store');
             Route::get('/{id}', [Helpdesk\TicketController::class, 'show'])->middleware('can:ticket.view.own')->name('show');
+            Route::post('/{id}/upload-attachment', [Helpdesk\TicketController::class, 'uploadAttachment'])->middleware('can:ticket.view.own')->name('upload-attachment');
         });
     });
 
@@ -93,6 +94,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/create', [Client\TicketController::class, 'create'])->middleware('can:ticket.create')->name('create');
             Route::post('/', [Client\TicketController::class, 'store'])->middleware('can:ticket.create')->name('store');
             Route::get('/{id}', [Client\TicketController::class, 'show'])->middleware('can:ticket.view.own')->name('show');
+            Route::post('/{id}/upload-attachment', [Client\TicketController::class, 'uploadAttachment'])->middleware('can:ticket.view.own')->name('upload-attachment');
             Route::post('/{id}/confirm', [Client\TicketController::class, 'confirm'])->middleware('can:ticket.view.own')->name('confirm');
         });
     });
@@ -124,6 +126,7 @@ Route::middleware(['auth'])->group(function () {
         Route::prefix('tickets')->name('tickets.')->group(function () {
             // Melihat pool antrean tim
             Route::get('/', [Teknisi\TicketController::class, 'index'])->middleware('can:ticket.handle.team')->name('index');
+            Route::get('/my-tasks', [Teknisi\TicketController::class, 'myTasks'])->middleware('can:ticket.start_working')->name('my-tasks.index');
             Route::get('/history', [Teknisi\TicketController::class, 'history'])->middleware('can:ticket.view.history')->name('history');
             Route::get('/{id}', [Teknisi\TicketController::class, 'show'])->middleware('can:ticket.handle.team')->name('show');
             Route::get('/{id}/download', [Teknisi\TicketController::class, 'download'])->middleware('can:ticket.download_report')->name('download');

@@ -22,27 +22,36 @@ class TicketController extends Controller
     /** Menampilkan antrean tiket tim dan tiket yang sedang dikerjakan */
     public function index()
     {
-        // Teknisi butuh permission handle.team untuk melihat pool antrean
         Gate::authorize('ticket.handle.team');
 
         $user = Auth::user();
 
         return Inertia::render('Teknisi/Tickets/Index', [
             'available_tasks' => $this->ticketRepo->getAvailableTasks($user->team_id),
+        ]);
+    }
+
+    /** Menampilkan pekerjaan yang sedang dipegang oleh teknisi (Tugas Saya) */
+    public function myTasks()
+    {
+        Gate::authorize('ticket.start_working');
+
+        $user = Auth::user();
+
+        return Inertia::render('Teknisi/Tickets/MyTask', [
             'my_tasks' => $this->ticketRepo->getMyWorkInProgress($user->id),
+            'waiting_tasks' => $this->ticketRepo->getMyWaitingConfirmationTasks($user->id),
         ]);
     }
 
     /** Detail Tiket & Form Penyelesaian */
     public function show($id)
     {
-        // Gunakan permission handle.team atau view.history
         Gate::authorize('ticket.handle.team');
 
         $ticket = $this->ticketRepo->getById($id);
         $user = Auth::user();
 
-        // Security: Teknisi hanya bisa lihat tiket timnya sendiri
         if ($ticket->team_id !== $user->team_id) {
             abort(403, 'Akses ditolak. Tiket ini milik tim lain.');
         }
@@ -73,7 +82,6 @@ class TicketController extends Controller
 
         $ticket = $this->ticketRepo->getById($id);
 
-        // Pastikan teknisi yang login adalah yang memegang tiket ini
         if ($ticket->technician_id != Auth::id()) {
             abort(403, 'Anda tidak berhak menyelesaikan tiket ini.');
         }
@@ -83,14 +91,10 @@ class TicketController extends Controller
             'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        // PERBAIKAN: 
-        // Jangan di-store di sini. Ambil object filenya saja dari request 
-        // jika ada, lalu masukkan ke array $validated.
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image');
         }
 
-        // Biarkan Repository yang menangani upload satu kali saja
         $this->ticketRepo->completeWork($id, $validated);
 
         return redirect()->route('teknisi.tickets.index')->with('success', 'Tiket telah diselesaikan.');

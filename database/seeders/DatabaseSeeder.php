@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             TeamSeeder::class,
             OpdSeeder::class,
             SubcategorySeeder::class,
+            SourceInformationSeeder::class,
             UserSeeder::class,
         ]);
     }

@@ -14,7 +14,7 @@ import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import AppLogo from './AppLogo.vue';
 // Import interface Auth dan NavItem yang sudah kita perbaiki tadi
-import { type NavItem, type Auth } from '@/types'; 
+import { type NavItem, type Auth } from '@/types';
 import {
     Sidebar,
     SidebarContent,
@@ -85,6 +85,12 @@ const mainNavItems = computed((): NavItem[] => {
             show: (isKatim || isTeknisi) && can('ticket.handle.team'),
         },
         {
+            title: 'Tugas Saya',
+            href: `/${prefix}/tickets/my-tasks`,
+            icon: TicketPlus,
+            show: isTeknisi && can('ticket.start_working'),
+        },
+        {
             title: 'Histori Tiket',
             href: `/${prefix}/tickets/history`,
             icon: BookOpen,
@@ -98,9 +104,21 @@ const mainNavItems = computed((): NavItem[] => {
             icon: ShieldCheck,
             show: isAdmin,
             items: [
-                { title: 'Management User', href: '/admin/users', show: can('user.manage') },
-                { title: 'Role & Permission', href: '/admin/roles', show: can('role.manage') },
-                { title: 'Pengaturan SLA', href: '/admin/sla', show: can('sla.manage') },
+                {
+                    title: 'Management User',
+                    href: '/admin/users',
+                    show: can('user.manage'),
+                },
+                {
+                    title: 'Role & Permission',
+                    href: '/admin/roles',
+                    show: can('role.manage'),
+                },
+                {
+                    title: 'Pengaturan SLA',
+                    href: '/admin/sla',
+                    show: can('sla.manage'),
+                },
             ].filter((sub) => sub.show) as NavItem[], // Tambahkan type cast di sini
         },
     ];
@@ -116,7 +134,10 @@ const mainNavItems = computed((): NavItem[] => {
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="`/${userRoles[0]?.toLowerCase() || 'client'}/dashboard`" class="transition-all duration-300">
+                        <Link
+                            :href="`/${userRoles[0]?.toLowerCase() || 'client'}/dashboard`"
+                            class="transition-all duration-300"
+                        >
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

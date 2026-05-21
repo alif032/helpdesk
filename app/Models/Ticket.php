@@ -36,6 +36,7 @@ class Ticket extends Model
         'status',
         'completed_at',
         'deadline',
+        'source_information_id',
     ];
 
     protected $casts = [
@@ -74,5 +75,10 @@ class Ticket extends Model
     public function opd(): BelongsTo
     {
         return $this->belongsTo(Opd::class, 'opd_id');
+    }
+
+    public function source_information(): BelongsTo
+    {
+        return $this->belongsTo(SourceInformation::class, 'source_information_id');
     }
 }

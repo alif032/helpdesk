@@ -24,7 +24,6 @@ class DashboardController extends Controller
 
         $user = auth()->user();
         return Inertia::render('Teknisi/Dashboard', [
-            // Statistik performa teknisi individu
             'stats' => $this->ticketRepo->getStatsByRole('Teknisi', $user),
 
             // Tiket yang sedang dikerjakan oleh teknisi ini

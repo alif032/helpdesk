@@ -20,14 +20,17 @@ class DashboardController extends Controller
 
     public function index()
     {
-        Gate::authorize('dashboard.view'); // Tambahkan permission check
+        Gate::authorize('dashboard.view');
 
         $user = auth()->user();
+
         return Inertia::render('Helpdesk/Dashboard', [
             'stats' => $this->ticketRepo->getStatsByRole('Helpdesk', $user),
+            // Memuat relasi subcategory dan opd agar pengisian kolom metadata aman dan lengkap
             'recent_inputs' => $this->ticketRepo->getMyTickets($user->id)
-                ->load('subcategory')
+                ->load(['subcategory', 'opd'])
                 ->take(5)
+                ->values()
         ]);
     }
 }

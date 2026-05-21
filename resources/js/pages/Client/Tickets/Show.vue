@@ -18,6 +18,10 @@ const attachmentForm = useForm({
 const submitAttachment = () => {
     attachmentForm.post(`/client/tickets/${props.ticket.id}/upload-attachment`, {
         preserveScroll: true,
+        onSuccess: () => {
+            attachmentForm.reset();
+            alert('Lampiran berhasil diunggah!');
+        },
     });
 };
 
@@ -41,18 +45,35 @@ const handleConfirm = () => {
                 <TicketStatusBadge :status="ticket.status" />
             </div>
 
+            <!-- Mengirim data ke TicketInfoCard -->
             <TicketInfoCard :ticket="ticket">
+                <!-- Mengisi slot attachment-action -->
                 <template #attachment-action>
-                    <input type="file" @input="attachmentForm.attachment = $event.target.files[0]" id="file-up" class="hidden" />
-                    <label for="file-up" class="bg-gray-400 text-white text-[11px] py-1.5 px-4 rounded text-center cursor-pointer font-bold uppercase shadow-sm">
-                        {{ attachmentForm.attachment ? attachmentForm.attachment.name : 'Choose File' }}
-                    </label>
-                    <button v-if="attachmentForm.attachment" @click="submitAttachment" class="bg-blue-500 text-white text-[11px] py-1.5 px-4 rounded font-bold uppercase shadow-sm">
-                        Unggah Sekarang
-                    </button>
+                    <div class="flex flex-col gap-2 w-52">
+                        <input 
+                            type="file" 
+                            @change="attachmentForm.attachment = $event.target.files[0]" 
+                            id="file-up" 
+                            class="hidden" 
+                        />
+                        
+                        <label for="file-up" class="bg-gray-400 text-white text-[11px] py-1.5 px-4 rounded text-center cursor-pointer font-bold uppercase shadow-sm hover:bg-gray-500 transition-all">
+                            {{ attachmentForm.attachment ? attachmentForm.attachment.name : 'Choose File' }}
+                        </label>
+
+                        <button 
+                            v-if="attachmentForm.attachment" 
+                            @click="submitAttachment" 
+                            :disabled="attachmentForm.processing"
+                            class="bg-blue-500 text-white text-[11px] py-1.5 px-4 rounded font-bold uppercase shadow-sm hover:bg-blue-600 transition-all"
+                        >
+                            {{ attachmentForm.processing ? 'Mengunggah...' : 'Unggah Sekarang' }}
+                        </button>
+                    </div>
                 </template>
             </TicketInfoCard>
 
+            <!-- Tombol Konfirmasi Selesai -->
             <div v-if="ticket.status === 'Menunggu Konfirmasi' || ticket.status === 'waiting_confirmation'" class="mt-6">
                 <button @click="handleConfirm" class="bg-green-500 text-white px-8 py-2 rounded-md font-bold shadow-md hover:bg-green-600 transition-all uppercase text-sm">
                     Konfirmasi Selesai

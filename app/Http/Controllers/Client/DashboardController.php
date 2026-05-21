@@ -19,7 +19,7 @@ class DashboardController extends Controller
 
     public function index()
     {
-        Gate::authorize('dashboard.view'); // Tambahkan permission check
+        Gate::authorize('dashboard.view'); 
 
         $user = auth()->user();
         return Inertia::render('Client/Dashboard', [

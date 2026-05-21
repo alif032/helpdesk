@@ -20,14 +20,19 @@ class TicketController extends Controller
         $this->middleware(['role:Katim']);
     }
 
-    public function index()
+    public function index(Request $request)
     {
         Gate::authorize('ticket.handle.team');
         $user = auth()->user();
 
+        // Ambil array filter dari request url (?search=...&status=...&source=...)
+        $filters = $request->only(['search', 'status', 'source']);
+
         return Inertia::render('Katim/Tickets/Index', [
-            'tickets' => $this->ticketRepo->getTicketsByTeam($user->team_id),
+            // Oper array $filters ke dalam method repository
+            'tickets' => $this->ticketRepo->getTicketsByTeam($user->team_id, $filters),
             'stats' => $this->ticketRepo->getStatsByRole('Katim', $user),
+            'filters' => $filters, // Kirim balik ke Vue agar state select/input tidak hilang setelah reload
         ]);
     }
 
@@ -44,8 +49,16 @@ class TicketController extends Controller
         return Inertia::render('Katim/Tickets/Show', [
             'ticket' => $ticket,
             'histories' => $this->ticketRepo->getTicketProgress($id),
-            'teams' => Team::where('id', '!=', $user->team_id)->get(), // Tim lain untuk forward
-            'technicians' => User::role('Teknisi')->where('team_id', $user->team_id)->get() // Teknisi di timnya
+            'teams' => Team::where('id', '!=', $user->team_id)->get(),
+            'technicians' => User::role('Teknisi')->where('team_id', $user->team_id)->get(),
+
+            // --- TAMBAHKAN PROPS PERMISSION DI SINI ---
+            'can' => [
+                'process' => $user->can('ticket.handle.team'),
+                'delegate' => $user->can('ticket.forward_technician'),
+                'pending' => $user->can('ticket.set_pending'),
+                'forward' => $user->can('ticket.forward_otherteam'),
+            ]
         ]);
     }
 
@@ -105,6 +118,33 @@ class TicketController extends Controller
         Gate::authorize('ticket.view.history');
         return Inertia::render('Katim/Tickets/History', [
             'history_tickets' => $this->ticketRepo->getHistoryByTeam(auth()->user()->team_id)
+        ]);
+    }
+
+    /**
+     * FITUR TAMBAHAN: Cetak / Unduh Laporan PDF Tiket
+     */
+    public function download($id)
+    {
+        // Pastikan permission download_report di-check sesuai gate di routes
+        Gate::authorize('ticket.download_report');
+
+        $ticket = $this->ticketRepo->getById($id);
+        $user = auth()->user();
+
+        // Keamanan: Pastikan Katim hanya bisa mendownload tiket milik timnya sendiri
+        if ($ticket->team_id !== $user->team_id) {
+            abort(403, 'Anda tidak berwenang mengunduh laporan untuk tiket ini.');
+        }
+
+        // TODO: Sesuaikan dengan package PDF yang kamu pakai (misal: Barryvdh\DomPDF)
+        // Contoh implementasi dasar menggunakan DomPDF:
+        // $pdf = \Pdf::loadView('pdf.ticket_report', compact('ticket'));
+        // return $pdf->stream('Laporan-Tiket-'.$ticket->no_tiket.'.pdf');
+
+        return response()->json([
+            'message' => 'Fungsi cetak PDF siap digunakan untuk tiket ' . $ticket->no_tiket,
+            'data' => $ticket
         ]);
     }
 }

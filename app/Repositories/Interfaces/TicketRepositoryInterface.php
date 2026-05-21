@@ -14,13 +14,14 @@ interface TicketRepositoryInterface
     public function create(array $data, $source);
     public function getMyTickets($userId);
     public function confirmByClient($id);
+    public function updateAttachment($id, $path);
 
     // --- KATIM (TEAM LEADER) ---
-    public function getTicketsByTeam($teamId);
+    public function getTicketsByTeam($teamId, array $filters = []);
+    public function getHistoryByTeam($teamId, array $filters = []);
     public function validateAndAssign($id, array $data);
     public function setPending($id, $reason);
     public function forwardToOtherTeam($id, $newTeamId, $reason);
-    public function getHistoryByTeam($teamId);
     public function delegateToTechnician($id, $technicianId, $priority, $note);
 
     // --- TEKNISI ---
@@ -29,6 +30,7 @@ interface TicketRepositoryInterface
     public function claimTicket($id);
     public function completeWork($id, array $data);
     public function getCompletedTicketsByUser($userId);
+    public function getMyWaitingConfirmationTasks($userId);
 
     // --- ADMIN & MONITORING ---
     public function getAllTickets();

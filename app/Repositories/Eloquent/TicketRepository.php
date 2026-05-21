@@ -11,6 +11,7 @@ use App\Repositories\Interfaces\TicketRepositoryInterface;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use App\Models\User;
+use App\Models\SourceInformation;
 
 class TicketRepository implements TicketRepositoryInterface
 {
@@ -32,7 +33,8 @@ class TicketRepository implements TicketRepositoryInterface
             'subcategory',
             'team',
             'technician',
-            'histories.user'
+            'histories.user',
+            'source_information'
         ])->findOrFail($id);
     }
 
@@ -70,6 +72,7 @@ class TicketRepository implements TicketRepositoryInterface
             'baru' => (clone $query)->where('status', Ticket::STATUS_BARU)->count(),
             'proses' => (clone $query)->where('status', Ticket::STATUS_PROSES)->count(),
             'pending' => (clone $query)->where('status', Ticket::STATUS_PENDING)->count(),
+            'konfirmasi' => (clone $query)->where('status', Ticket::STATUS_WAITING_CONFIRMATION)->count(),
             'selesai' => (clone $query)->where('status', Ticket::STATUS_SELESAI)->count(),
         ];
     }
@@ -97,16 +100,26 @@ class TicketRepository implements TicketRepositoryInterface
     }
 
     // --- PELAPOR (CLIENT & HELPDESK) ---
-
     /** Membuat tiket baru (Source: Client/Helpdesk) */
     public function create(array $data, $source)
     {
         return DB::transaction(function () use ($data, $source) {
             $user = auth()->user();
+
             $sub = Subcategory::findOrFail($data['subcategory_id']);
             $ticketNumber = 'TK-' . date('Ymd') . '-' . strtoupper(Str::random(5));
 
+            // Logika penentuan OPD
             $opdId = ($source === 'Client') ? $user->opd_id : ($data['opd_id'] ?? null);
+
+            if ($source === 'Client') {
+                // Client: Otomatis cari ID 'Portal' di background
+                $sourceInfo = SourceInformation::where('name', 'Portal')->first();
+                $sourceInfoId = $sourceInfo->id;
+            } else {
+                // Helpdesk: Pakai ID yang dipilih dari dropdown (yang sudah difilter tadi)
+                $sourceInfoId = $data['source_information_id'];
+            }
 
             $ticket = $this->ticket->create([
                 'no_tiket' => $ticketNumber,
@@ -114,16 +127,18 @@ class TicketRepository implements TicketRepositoryInterface
                 'opd_id' => $opdId,
                 'subcategory_id' => $sub->id,
                 'team_id' => $sub->team_id,
+                'source_information_id' => $sourceInfoId,
                 'title' => $data['title'],
                 'description' => $data['description'],
                 'attachment' => $data['attachment'] ?? null,
                 'source' => $source,
-                'status' => Ticket::STATUS_BARU,
                 'priority' => 'low',
+                'status' => Ticket::STATUS_BARU,
                 'deadline' => null,
             ]);
 
             $this->logStatusChange($ticket->id, Ticket::STATUS_BARU, "Laporan dibuat melalui $source.");
+
             return $ticket;
         });
     }
@@ -132,7 +147,7 @@ class TicketRepository implements TicketRepositoryInterface
     public function getMyTickets($userId)
     {
         return $this->ticket->where('user_id', $userId)
-            ->with(['team', 'subcategory', 'opd'])
+            ->with(['team', 'subcategory', 'opd', 'source_information'])
             ->latest()
             ->get();
     }
@@ -142,21 +157,82 @@ class TicketRepository implements TicketRepositoryInterface
     {
         return DB::transaction(function () use ($id) {
             $ticket = $this->ticket->findOrFail($id);
+
+            // Proteksi: Hanya tiket dari Client yang butuh konfirmasi manual
+            if ($ticket->source !== 'Client') {
+                return $ticket;
+            }
+
             $ticket->update(['status' => Ticket::STATUS_SELESAI]);
 
-            $this->logStatusChange($id, Ticket::STATUS_SELESAI, "Tiket telah dikonfirmasi selesai oleh pelapor.");
+            $this->logStatusChange($id, Ticket::STATUS_SELESAI, "Tiket dikonfirmasi selesai oleh pelapor.");
             return $ticket;
         });
+    }
+
+    /** Update attachment tiket oleh Client */
+    public function updateAttachment($id, $path)
+    {
+        $ticket = $this->getById($id);
+        return $ticket->update([
+            'attachment' => $path
+        ]);
     }
 
     // --- KATIM (TEAM LEADER) ---
 
     /** Mengambil tiket yang masuk ke Tim Katim tersebut */
-    public function getTicketsByTeam($teamId)
+    public function getTicketsByTeam($teamId, array $filters = [])
     {
-        return $this->ticket->where('team_id', $teamId)
-            ->with(['user', 'subcategory', 'opd'])
+        // Perbaikan: Gunakan konstanta Ticket::STATUS_SELESAI agar konsisten
+        $query = $this->ticket->where('team_id', $teamId)
+            ->where('status', '!=', Ticket::STATUS_SELESAI);
+
+        // 1. Filter Pencarian No Tiket atau Judul Aduan
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('no_tiket', 'like', '%' . $filters['search'] . '%')
+                    ->orWhere('title', 'like', '%' . $filters['search'] . '%');
+            });
+        }
+
+        // 2. Filter Berdasarkan Status Tiket (Dari Dropdown)
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        // 3. Filter Berdasarkan Sumber Aduan (Helpdesk / Client)
+        if (!empty($filters['source'])) {
+            $query->where('source', $filters['source']);
+        }
+
+        return $query->with(['user', 'subcategory', 'opd', 'source_information'])
             ->orderBy('created_at', 'desc')
+            ->get();
+    }
+
+    /** * Mengambil riwayat tiket yang SUDAH SELESAI milik tim terkait (Mendukung Filter)
+     */
+    public function getHistoryByTeam($teamId, array $filters = [])
+    {
+        $query = $this->ticket->where('team_id', $teamId)
+            ->where('status', Ticket::STATUS_SELESAI);
+
+        // 1. Filter Pencarian di Halaman Histori
+        if (!empty($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('no_tiket', 'like', '%' . $filters['search'] . '%')
+                    ->orWhere('title', 'like', '%' . $filters['search'] . '%');
+            });
+        }
+
+        // 2. Filter Sumber Aduan di Halaman Histori
+        if (!empty($filters['source'])) {
+            $query->where('source', $filters['source']);
+        }
+
+        return $query->with(['user', 'technician', 'subcategory', 'opd', 'source_information'])
+            ->latest('updated_at') // Diurutkan berdasarkan waktu selesai terbaru
             ->get();
     }
 
@@ -169,7 +245,7 @@ class TicketRepository implements TicketRepositoryInterface
             // Ambil aturan SLA oleh Katim
             $sla = Sla::where('priority', $data['priority'])->first();
             $deadline = null;
-            
+
             if ($sla) {
                 // Tips: Jika di DB disimpan dalam menit, /60 sudah benar untuk addHours
                 // Atau langsung saja: addMinutes($sla->resolution_time)
@@ -188,7 +264,7 @@ class TicketRepository implements TicketRepositoryInterface
 
             // Log Status (Dipisahkan antara info internal & tampilan client)
             $logMessage = $data['note'] ?? "Tiket telah divalidasi dan sedang dalam penanganan tim teknis.";
-            
+
             // Simpan log yang aman dilihat Client
             $this->logStatusChange($id, Ticket::STATUS_PROSES, $logMessage);
 
@@ -225,35 +301,30 @@ class TicketRepository implements TicketRepositoryInterface
         });
     }
 
-    public function getHistoryByTeam($teamId)
-    {
-        return $this->ticket->where('team_id', $teamId)
-            ->where('status', Ticket::STATUS_SELESAI)
-            ->with(['user', 'technician', 'subcategory'])
-            ->latest()
-            ->get();
-    }
-
+    /** * Delegasikan langsung tugas kepada teknisi spesifik di dalam tim 
+     */
     public function delegateToTechnician($id, $technicianId, $priority, $note)
     {
-        $ticket = Ticket::findOrFail($id);
+        return DB::transaction(function () use ($id, $technicianId, $priority, $note) {
+            $ticket = $this->ticket->findOrFail($id);
+            $technician = User::findOrFail($technicianId); // Mencegah crash jika ID salah
 
-        // 1. Update data utama tiket
-        $ticket->update([
-            'technician_id' => $technicianId, // Mengunci ke teknisi tertentu
-            'status' => 'Proses',      // Langsung berubah ke status pengerjaan
-            'priority' => $priority,     // Prioritas dari Katim
-        ]);
+            // Update data utama tiket
+            $ticket->update([
+                'technician_id' => $technician->id,
+                'status' => Ticket::STATUS_PROSES,
+                'priority' => $priority,
+            ]);
 
-        // 2. Catat ke dalam History (Timeline)
-        // Pastikan kamu punya relasi 'histories' di model Ticket atau gunakan fungsi log yang sudah ada
-        $this->logStatusChange(
-            $id,
-            'Proses',
-            "Tiket didelegasikan oleh Katim kepada teknisi: " . User::find($technicianId)->name . ". Catatan: " . ($note ?? '-')
-        );
+            // Catat ke dalam Log Timeline Aktivitas
+            $this->logStatusChange(
+                $id,
+                Ticket::STATUS_PROSES,
+                "Tiket didelegasikan oleh Katim kepada teknisi: " . $technician->name . ". Catatan: " . ($note ?? '-')
+            );
 
-        return $ticket;
+            return $ticket;
+        });
     }
 
     // --- TEKNISI ---
@@ -264,7 +335,7 @@ class TicketRepository implements TicketRepositoryInterface
         return $this->ticket->where('team_id', $teamId)
             ->whereNull('technician_id')
             ->where('status', Ticket::STATUS_PROSES)
-            ->with(['user', 'subcategory', 'opd'])
+            ->with(['user', 'subcategory', 'opd', 'source_information'])
             ->latest()
             ->get();
     }
@@ -274,7 +345,7 @@ class TicketRepository implements TicketRepositoryInterface
     {
         return $this->ticket->where('technician_id', $userId)
             ->where('status', Ticket::STATUS_PROSES)
-            ->with(['user', 'subcategory', 'opd'])
+            ->with(['user', 'subcategory', 'opd', 'source_information'])
             ->latest()
             ->get();
     }
@@ -302,33 +373,53 @@ class TicketRepository implements TicketRepositoryInterface
     /** Teknisi menyelesaikan pekerjaan dengan bukti gambar */
     public function completeWork($id, array $data)
     {
-        $ticket = $this->ticket->findOrFail($id);
-        $statusMenunggu = Ticket::STATUS_WAITING_CONFIRMATION;
+        return DB::transaction(function () use ($id, $data) {
+            $ticket = $this->ticket->findOrFail($id);
 
-        // UPDATE TIKET (Tanpa menimpa kolom 'attachment')
-        $ticket->update([
-            'status' => $statusMenunggu,
-            // 'attachment' dihapus dari sini agar foto pelapor tetap ada
-            'repair_note' => $data['repair_note'] ?? null,
-            'completed_at' => Carbon::now(),
-        ]);
+            // Tentukan status berdasarkan sumber tiket
+            // Jika dari Helpdesk (manual), langsung SELESAI
+            // Jika dari Client (portal), masuk ke MENUNGGU KONFIRMASI
+            $finalStatus = ($ticket->source === 'Helpdesk')
+                ? Ticket::STATUS_SELESAI
+                : Ticket::STATUS_WAITING_CONFIRMATION;
 
-        // SIMPAN FOTO TEKNISI KE LOG/TIMELINE
-        // Pastikan fungsi logStatusChange kamu menerima parameter image ke-4
-        $this->logStatusChange(
-            $id,
-            $statusMenunggu,
-            "Pekerjaan Selesai: " . ($data['repair_note'] ?? '-'),
-            $data['image'] ?? null // Foto teknisi disimpan di tabel log_histories
-        );
+            $ticket->update([
+                'status' => $finalStatus,
+                'repair_note' => $data['repair_note'] ?? null,
+                'completed_at' => now(),
+            ]);
 
-        return $ticket;
+            $message = ($finalStatus === Ticket::STATUS_SELESAI)
+                ? "Pekerjaan selesai. Tiket otomatis ditutup (Input Manual)."
+                : "Pekerjaan selesai. Menunggu konfirmasi dari Client.";
+
+            $this->logStatusChange(
+                $id,
+                $finalStatus,
+                $message . " Catatan: " . ($data['repair_note'] ?? '-'),
+                $data['image'] ?? null
+            );
+
+            return $ticket;
+        });
     }
 
     public function getCompletedTicketsByUser($userId)
     {
         return $this->ticket->where('technician_id', $userId)
             ->where('status', Ticket::STATUS_SELESAI)
+            // Tambahkan with agar data OPD dan Source muncul di tabel teknisi
+            ->with(['user', 'subcategory', 'opd', 'source_information'])
+            ->latest()
+            ->get();
+    }
+
+    /** Mengambil tiket yang sudah dikerjakan teknisi namun menunggu konfirmasi dari client */
+    public function getMyWaitingConfirmationTasks($userId)
+    {
+        return $this->ticket->where('technician_id', $userId)
+            ->where('status', Ticket::STATUS_WAITING_CONFIRMATION)
+            ->with(['user', 'subcategory', 'opd', 'source_information'])
             ->latest()
             ->get();
     }
@@ -352,14 +443,14 @@ class TicketRepository implements TicketRepositoryInterface
                 $query->where(function ($q) use ($search) {
                     // 1. Cari berdasarkan No Tiket
                     $q->where('no_tiket', 'like', "%{$search}%")
-                    // 2. Cari berdasarkan Judul/Title
-                    ->orWhere('title', 'like', "%{$search}%")
-                    // 3. Cari berdasarkan Status
-                    ->orWhere('status', 'like', "%{$search}%")
-                    // 4. Cari berdasarkan Priority
-                    ->orWhere('priority', 'like', "%{$search}%")
-                    // 5. Cari berdasarkan Nama OPD (lewat relasi user ke opd)
-                    ->orWhereHas('user.opd', function ($qOpd) use ($search) {
+                        // 2. Cari berdasarkan Judul/Title
+                        ->orWhere('title', 'like', "%{$search}%")
+                        // 3. Cari berdasarkan Status
+                        ->orWhere('status', 'like', "%{$search}%")
+                        // 4. Cari berdasarkan Priority
+                        ->orWhere('priority', 'like', "%{$search}%")
+                        // 5. Cari berdasarkan Nama OPD (lewat relasi user ke opd)
+                        ->orWhereHas('user.opd', function ($qOpd) use ($search) {
                         $qOpd->where('name', 'like', "%{$search}%");
                     });
                 });

@@ -10,6 +10,8 @@ use App\Models\Subcategory;
 use App\Models\Opd;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use App\Models\SourceInformation;
+use App\Models\Ticket;
 
 class TicketController extends Controller
 {
@@ -21,26 +23,40 @@ class TicketController extends Controller
         $this->middleware(['role:Helpdesk']);
     }
 
-    /** Tampilan daftar tiket yang diinput oleh Helpdesk */
+    /** Tampilan daftar tiket selesai yang diinput oleh Helpdesk */
     public function index()
     {
-        // Konsisten menggunakan Gate
         Gate::authorize('ticket.view.own');
 
+        $completedTickets = Ticket::where('user_id', Auth::id())
+            ->where('status', Ticket::STATUS_SELESAI)
+            ->with(['team', 'subcategory', 'opd', 'source_information'])
+            ->latest()
+            ->get();
+
         return Inertia::render('Helpdesk/Tickets/Index', [
-            'tickets' => $this->ticketRepo->getMyTickets(Auth::id()),
+            'tickets' => $completedTickets,
             'stats' => $this->ticketRepo->getStatsByRole('Helpdesk', Auth::user())
         ]);
     }
 
-    /** Form tambah tiket */
+    /** Form tambah tiket dan tiket aktif */
     public function create()
     {
         Gate::authorize('ticket.create');
 
+        // Mengambil tiket milik Helpdesk yang belum selesai menggunakan model Ticket
+        $activeTickets = Ticket::where('user_id', Auth::id())
+            ->where('status', '!=', Ticket::STATUS_SELESAI)
+            ->with(['team', 'subcategory', 'opd', 'source_information'])
+            ->latest()
+            ->get();
+
         return Inertia::render('Helpdesk/Tickets/Create', [
+            'activeTickets' => $activeTickets,
             'subcategories' => Subcategory::with('team')->get(),
             'opds' => Opd::orderBy('name', 'asc')->get(),
+            'sources' => SourceInformation::where('name', '!=', 'Portal')->get(),
         ]);
     }
 
@@ -50,7 +66,7 @@ class TicketController extends Controller
         Gate::authorize('ticket.create');
 
         $validated = $request->validate([
-            'source' => 'required|in:WhatsApp,Surat,Telepon,Lisan,Email',
+            'source_information_id' => 'required|exists:source_information,id',
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'subcategory_id' => 'required|exists:subcategories,id',
@@ -64,8 +80,8 @@ class TicketController extends Controller
 
         $this->ticketRepo->create($validated, 'Helpdesk');
 
-        return redirect()->route('helpdesk.tickets.index')
-            ->with('success', 'Laporan berhasil diinput ke sistem.');
+        return redirect()->route('helpdesk.tickets.create')
+            ->with('success', 'Laporan berhasil diinput.');
     }
 
     /** Detail Tiket & Timeline */
@@ -75,7 +91,6 @@ class TicketController extends Controller
 
         $ticket = $this->ticketRepo->getById($id);
 
-        // SECURITY: Sesuai Seeder (Helpdesk hanya bisa lihat tiket miliknya/yang dia input)
         if ($ticket->user_id !== Auth::id()) {
             abort(403, 'Anda tidak memiliki akses ke tiket ini.');
         }
@@ -84,5 +99,33 @@ class TicketController extends Controller
             'ticket' => $ticket,
             'histories' => $this->ticketRepo->getTicketProgress($id)
         ]);
+    }
+
+    /**
+     * Unggah Lampiran Susulan oleh Helpdesk
+     */
+    public function uploadAttachment(Request $request, $id)
+    {
+        Gate::authorize('ticket.view.own');
+
+        $request->validate([
+            'attachment' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
+        ]);
+
+        $ticket = $this->ticketRepo->getById($id);
+
+        // Validasi keamanan: Pastikan tiket ini memang diinput oleh Helpdesk yang sedang login
+        if ($ticket->user_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki akses untuk mengubah tiket ini.');
+        }
+
+        if ($request->hasFile('attachment')) {
+            $path = $request->file('attachment')->store('tickets/attachments', 'public');
+
+            // Menggunakan fungsi repository yang sama dengan Client
+            $this->ticketRepo->updateAttachment($id, $path);
+        }
+
+        return back()->with('success', 'Lampiran berhasil ditambahkan.');
     }
 }
