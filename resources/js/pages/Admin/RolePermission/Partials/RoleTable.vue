@@ -6,7 +6,9 @@ defineEmits(['edit', 'delete']);
 <template>
     <div class="px-4 pb-4">
         <div class="border-t border-gray-200 overflow-x-auto">
-            <table class="w-full table-fixed border-collapse"> 
+            <table class="w-full table-fixed border-collapse">
+                
+                <!-- TABEL THEAD : Menentukan judul kolom  -->
                 <thead>
                     <tr class="border-b border-gray-300 bg-gray-50 text-center">
                         <th class="p-3 text-xs font-bold text-black w-[18%]">Nama Role</th>
@@ -16,6 +18,8 @@ defineEmits(['edit', 'delete']);
                         <th class="p-3 text-xs font-bold text-black w-[15%]">Aksi</th>
                     </tr>
                 </thead>
+
+                <!-- PERULANGAN DATA -->
                 <tbody>
                     <tr v-for="role in roles" :key="role.id" class="border-b border-gray-200 hover:bg-gray-50 transition-colors text-center align-middle">
                         <td class="p-3 text-xs font-bold text-gray-800">{{ role.name }}</td>
@@ -24,6 +28,8 @@ defineEmits(['edit', 'delete']);
                         <td class="p-3 text-[11px] text-gray-500 font-medium">
                             {{ new Date(role.updated_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) }}
                         </td>
+
+                        <!-- TOMBOL AKSI EDIT -->
                         <td class="p-3">
                             <div class="flex justify-center gap-3">
                                 <button @click="$emit('edit', role)" class="text-gray-700 hover:text-blue-600">

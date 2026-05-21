@@ -2,6 +2,7 @@
 defineProps(['form']);
 defineEmits(['submit', 'cancel']);
 
+//Array statis berisi konfigurasi skema input form proses looping pembuatan form input 
 const priorities = [
     { label: 'Priority Urgent', model: 'urgent_priority', color: 'text-purple-600', key: 'urg' },
     { label: 'Priority High', model: 'high_priority', color: 'text-red-500', key: 'high' },
@@ -17,10 +18,12 @@ const priorities = [
             <p class="text-blue-100 text-[10px]">Atur batas waktu auto-close tiket berdasarkan level prioritas.</p>
         </div>
         
+        <!-- Tag form HTML. Modifikator '.prevent' digunakan untuk menghentikan reload halaman bawaan browser saat submit, lalu memancarkan emit 'submit' -->
         <form @submit.prevent="$emit('submit')" class="p-5">
             <div class="space-y-3">
                 <h3 class="font-bold text-slate-700 mb-2 text-xs italic">Priority SLA</h3>
                 
+                <!-- Melakukan perulangan (v-for) untuk otomatis menggambar 4 baris input berdasarkan isi data array -->
                 <div v-for="p in priorities" :key="p.key" class="flex items-center gap-3">
                     <div class="flex items-center gap-2 w-32">
                         <span :class="p.color" class="text-xs">◆</span>
@@ -34,8 +37,8 @@ const priorities = [
                     </div>
                 </div>
 
+                <!-- input tambahan khusus untuk mengatur sistem durasi Auto-Close Tiket -->
                 <hr class="my-3 border-dashed border-slate-300">
-
                 <div class="flex items-start gap-3">
                     <label class="text-[10px] text-slate-600 w-32 leading-tight">Auto-close tiket jika client tidak respon dalam :</label>
                     <div class="flex flex-1 flex-col">
@@ -47,6 +50,7 @@ const priorities = [
                 </div>
             </div>
 
+            <!-- Bagian untuk Tombol Button Simpan dan batal  -->
             <div class="mt-6 flex justify-end gap-2">
                 <button type="submit" :disabled="form.processing" class="bg-green-500 text-white px-5 py-1 rounded text-[10px] font-bold hover:bg-green-600 disabled:bg-slate-300">
                     {{ form.processing ? 'Sedang Menyimpan...' : 'Simpan Perubahan' }}

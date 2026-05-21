@@ -82,6 +82,7 @@ const triggerCancel = (type) => {
                     </div>
                 </div>
 
+                <!-- TABEL USER  -->
                 <UserTable 
                     :users="users" 
                     :filtered-users="filteredUsers" 
@@ -92,6 +93,7 @@ const triggerCancel = (type) => {
             </div>
         </div>
 
+        <!-- Proses untuk pengisian data akun user baru dan lama  -->
         <UserModal 
             v-if="showModal || showEditModal"
             :is-open="showModal"
@@ -108,6 +110,7 @@ const triggerCancel = (type) => {
             @success="handleSuccess"
         />
 
+        <!-- Notifikasi Pop-up  -->
         <DialogModals 
             :show-success="showSuccessModal"
             :success-message="successMessage"

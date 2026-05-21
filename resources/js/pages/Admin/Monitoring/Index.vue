@@ -6,6 +6,7 @@ import MonitoringFilter from './Partials/MonitoringFilter.vue';
 import MonitoringTable from './Partials/MonitoringTable.vue';
 import MonitoringDetailModal from './Partials/MonitoringDetailModal.vue';
 
+// Mendefinisikan struktur data 'Ticket' dan meminimalkan error salah ketik
 export interface Ticket {
     id: number; 
     no_tiket: string; 
@@ -21,10 +22,12 @@ export interface Ticket {
     histories?: any[];
 }
 
+// MENERIMA KIRIMAN DATA PROPS DARI CONTROLLER 
 const props = defineProps<{
     tickets: any; filters?: any; opds?: any[]; slas?: any[]; statuses?: string[];
 }>();
 
+// MEMBUAT V-MODEL DAN MEMBACA RIWAYAT SEBELUMNYA
 const search = ref(props.filters?.search || '');
 const status = ref(props.filters?.status || '');
 const priority = ref(props.filters?.priority || '');
@@ -32,6 +35,7 @@ const opd = ref(props.filters?.opd_id || '');
 
 const ticketsList = computed(() => Array.isArray(props.tickets) ? props.tickets : props.tickets?.data || []);
 
+// FUNGSI UNTUK FILTER DAN DROPDOWN
 const applyFilter = () => {
     // @ts-ignore
     const url = typeof route !== 'undefined' ? route('admin.monitoring-ticket') : '/admin/monitoring-ticket';
@@ -55,9 +59,11 @@ watch(search, (newValue) => {
     }, 500);
 });
 
+//kondisi buka-tutup jendela popup modal detail tiket
 const isModalOpen = ref(false);
 const selectedTicket = ref<Ticket | null>(null);
 
+// Open Detail Tiket 
 const openDetail = (ticket: Ticket) => {
     selectedTicket.value = ticket;
     isModalOpen.value = true;

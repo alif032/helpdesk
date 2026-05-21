@@ -12,6 +12,7 @@ const props = defineProps({
     cancelType: String
 });
 
+// Fungsi untuk Mendeklarasikan daftar nama
 const emit = defineEmits([
     'close-success', 'close-incomplete', 'close-cancel', 'close-delete', 
     'confirm-cancel-add', 'confirm-cancel-edit'
@@ -19,6 +20,7 @@ const emit = defineEmits([
 
 const deleteConfirmName = ref('');
 
+// Fungsi Memeriksa asal pembatalan formulir
 const confirmCancel = () => {
     if (props.cancelType === 'add') {
         emit('confirm-cancel-add');
@@ -28,6 +30,7 @@ const confirmCancel = () => {
     emit('close-cancel');
 };
 
+// Melakukan aksi penghapusan ke backend
 const confirmDelete = () => {
     if (deleteConfirmName.value === props.userToDelete.name) {
         router.delete(`/admin/users/${props.userToDelete.id}`, {
@@ -44,6 +47,7 @@ const confirmDelete = () => {
 
 <template>
     <Teleport to="body">
+        <!-- DIALOG SUKSES (SUCCESS POPUP) -->
         <div v-if="showSuccess" class="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-sm w-full text-center border-2 border-green-500">
                 <div class="flex justify-center mb-4">
@@ -59,6 +63,7 @@ const confirmDelete = () => {
             </div>
         </div>
 
+        <!-- DIALOG POP UP DATA TIDAK LENGKAP -->
         <div v-if="showIncomplete" class="fixed inset-0 z-[250] flex items-center justify-center bg-black/40 backdrop-blur-sm">
             <div class="bg-white rounded-[30px] border-2 border-yellow-400 w-full max-w-md p-8 text-center shadow-2xl">
                 <div class="flex justify-center mb-4"><span class="text-5xl">🔔</span></div>
@@ -68,6 +73,7 @@ const confirmDelete = () => {
             </div>
         </div>
 
+        <!-- DIALOG POP-UP KONFIRMASI BATAL -->
         <div v-if="showCancelConfirm" class="fixed inset-0 z-[250] flex items-center justify-center bg-black/40 backdrop-blur-sm">
             <div class="bg-white rounded-[30px] border-2 border-orange-500 w-full max-w-md p-8 text-center shadow-2xl">
                 <div class="flex justify-center mb-4">
@@ -82,6 +88,7 @@ const confirmDelete = () => {
             </div>
         </div>
 
+        <!-- DIALOG DELETE USER  -->
         <div v-if="showDeleteConfirm" class="fixed inset-0 z-[250] flex items-center justify-center bg-black/40 backdrop-blur-sm">
             <div class="bg-white rounded-[30px] w-full max-w-lg p-8 shadow-2xl border border-slate-200">
                 <h2 class="text-2xl font-black text-center text-slate-800 mb-4">Hapus Pengguna</h2>

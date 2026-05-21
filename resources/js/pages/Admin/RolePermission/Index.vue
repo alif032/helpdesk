@@ -35,9 +35,7 @@ const deleteConfirmName = ref('');
 const form = useForm<RoleForm>({ id: null, name: '', description: '', permissions: [], });
 const permissionForm = useForm<PermissionForm>({ name: '', module: 'Ticket', description : '', });
 
-// --- SEMUA FUNGSI (Didefinisikan sebelum digunakan di template) ---
-
-// Fungsi Role
+// Fungsi Role Edit dan submit
 const openCreateModal = () => { isEditing.value = false; form.reset(); form.clearErrors(); showModal.value = true; };
 
 const editRole = (role: any) => {
@@ -66,6 +64,7 @@ const openPermissionModal = () => {
     setTimeout(() => { showPermissionModal.value = true; }, 100); 
 };
 
+//Mengirimkan data Permission baru ke backend menggunakan POST
 const submitPermission = () => {
     permissionForm.post('/admin/permissions/store', { 
         onSuccess: () => { 
@@ -78,8 +77,8 @@ const submitPermission = () => {
     });
 };
 
+// Fungsi Validasi nama permission dan Pop-up
 const validateAndSubmitPermission = () => { if (!permissionForm.name) { showIncompleteModal.value = true; return; } submitPermission(); };
-
 const triggerCancelPermission = () => { cancelType.value = 'permission'; showCancelConfirmModal.value = true; };
 
 // Fungsi Global (Cancel & Delete)
@@ -89,10 +88,12 @@ const confirmCancel = () => {
     showCancelConfirmModal.value = false;
 };
 
+//Fungsi Konfirmasi Hapus Data
 const openDeleteModal = (type: 'role' | 'permission', item: any) => {
     itemToDelete.value = { type, id: item.id, name: item.name }; deleteConfirmName.value = ''; showDeleteConfirmModal.value = true;
 };
 
+//Fungsi Proses Pengahpusan Data ke server
 const confirmDelete = () => {
     if (!itemToDelete.value || deleteConfirmName.value !== itemToDelete.value.name) return;
     const url = itemToDelete.value.type === 'role' ? `/admin/roles/${itemToDelete.value.id}` : `/admin/permissions/${itemToDelete.value.id}`;
@@ -118,18 +119,21 @@ watch(() => [showModal.value, showPermissionModal.value, showDeleteConfirmModal.
                     <h1 class="text-white font-bold text-center text-lg tracking-wide uppercase">Management Role & Permission</h1>
                 </div>
 
+                <!-- TOMBOL AKSI Tambah Role & Permission" untuk pembuatan data baru -->
                 <div class="p-4 flex items-center justify-start gap-4">
                     <button @click="openCreateModal" class="bg-[#22C55E] text-white px-3 py-1.5 rounded-sm flex items-center gap-2 font-semibold text-[11px] hover:bg-green-600 shadow-sm transition-all">
                         <span class="text-base">+</span> Tambah Role & Permission
                     </button>
                 </div>
 
+                <!-- TABEL DATA: Menampilkan daftar list tabel -->
                 <RoleTable 
                     :roles="roles" 
                     @edit="editRole" 
                     @delete="openDeleteModal" 
                 />
 
+                <!-- MODAL FORM ROLE: Jendela input data Role -->
                 <RoleModal 
                     :show="showModal" 
                     :is-editing="isEditing" 
@@ -141,6 +145,7 @@ watch(() => [showModal.value, showPermissionModal.value, showDeleteConfirmModal.
                     @delete-perm="openDeleteModal"
                 />
 
+                <!-- MODAL FORM PERMISSION -->
                 <PermissionModal 
                     :show="showPermissionModal" 
                     :form="permissionForm" 
@@ -148,6 +153,7 @@ watch(() => [showModal.value, showPermissionModal.value, showDeleteConfirmModal.
                     @submit="validateAndSubmitPermission"
                 />
 
+                <!-- popup notifikasi sistem seperti sukses simpan, gagal validasi, konfirmasi batal, dan konfirmasi hapus data keselamatan -->
                 <DialogModals 
                     :success="showSuccessModal" 
                     :success-msg="successMessage" 

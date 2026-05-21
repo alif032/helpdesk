@@ -6,6 +6,7 @@ defineProps({
     filteredUsers: Array
 });
 
+// Tombol Aksi Edit dan hapus 
 defineEmits(['edit', 'delete']);
 </script>
 
@@ -13,6 +14,7 @@ defineEmits(['edit', 'delete']);
     <div class="overflow-x-auto rounded-lg border border-slate-100 shadow-sm">
         <table class="w-full text-left border-collapse min-w-[900px]">
             <thead>
+                <!-- Isi Judul yang berada di tabel user -->
                 <tr class="bg-[#4B4B4B] text-white text-sm">
                     <th class="px-4 py-3 text-center font-bold w-40">ID Pengguna</th>
                     <th class="px-4 py-3 text-left font-bold w-38">OPD</th>
@@ -23,6 +25,7 @@ defineEmits(['edit', 'delete']);
                     <th class="p-3 text-center font-bold w-24">Aksi</th>
                 </tr>
             </thead>
+            <!-- tabel (Body) -->
             <tbody class="divide-y divide-slate-100 text-sm">
                 <tr v-for="user in filteredUsers" :key="user.id" class="hover:bg-slate-50 transition-colors">
                     <td class="px-4 py-3 text-center text-slate-500 font-mono text-[11px]">
@@ -58,6 +61,7 @@ defineEmits(['edit', 'delete']);
         </table>
     </div>
 
+    <!-- NAVIGASI PAGINATION -->
     <div class="flex justify-end pt-4 border-t border-slate-100">
         <nav class="flex items-center gap-2 flex-wrap">
             <template v-for="(link, k) in users.links" :key="k">
@@ -72,6 +76,8 @@ defineEmits(['edit', 'delete']);
                         'px-2': link.label.includes('Next') || link.label.includes('Previous')
                     }"
                 />
+
+                <!-- Menampilkan teks mati (disabled) jika tombol tidak memiliki tujuan link (misal: tombol previous saat berada di halaman pertama). -->
                 <span 
                     v-else 
                     v-html="link.label" 
