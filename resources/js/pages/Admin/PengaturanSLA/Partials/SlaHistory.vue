@@ -24,7 +24,7 @@ const formatDate = (dateStr) => {
                 <!-- BADAN TABEL (BODY): Mengatur teks agar rata tengah -->
                 <tbody class="divide-y divide-black text-center text-slate-800 text-[11px]">
                     <!-- BARIS DATA LOOPING -->
-                    <tr v-for="(group, index) in data" :key="index" class="hover:bg-slate-50">
+                    <tr v-for="(group, index) in data.slice(0, 5)" :key="index" class="hover:bg-slate-50">
                         <td>{{ index + 1 }}</td>
                         <td class="font-bold text-purple-600">{{ group.urgent }}</td>
                         <td class="font-bold text-red-600">{{ group.high }}</td>

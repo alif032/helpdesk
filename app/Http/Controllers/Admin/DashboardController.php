@@ -7,6 +7,7 @@ use App\Repositories\Interfaces\TicketRepositoryInterface;
 use App\Models\Ticket; // Ditambahkan untuk mengambil data dari tabel Ticket secara langsung
 use Inertia\Inertia;
 use Illuminate\Http\Request;
+use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
@@ -19,7 +20,7 @@ class DashboardController extends Controller
         $this->middleware('permission:dashboard.view')->only('index');
     }
 
-    public function index()
+    public function index(Request $request)
     {
         // Inisialisasi data grafik
         $chartData = [
@@ -27,16 +28,18 @@ class DashboardController extends Controller
             'data'       => [],
         ];
 
-        // Loop untuk mengambil data tiket per bulan (7 bulan terakhir)
-        for ($i = 6; $i >= 0; $i--) {
-            $month = now()->subMonths($i);
+        // Ambil tahun dari dropdown, jika kosong otomatis pakai tahun sekarang
+        $tahunDipilih = $request->input('year', date('Y'));
+
+        // Loop 1 sampai 12 (Januari sampai Desember)
+        for ($m = 1; $m <= 12; $m++) {
+            // Gunakan Carbon secara langsung karena sudah di-import di atas
+            $date = Carbon::createFromDate($tahunDipilih, $m, 1);
             
-            // Mengambil nama bulan (contoh: Sep, Oct, Nov, dst.) untuk label X-axis
-            $chartData['categories'][] = $month->format('M'); 
+            $chartData['categories'][] = $date->format('M'); 
             
-            // Menghitung total tiket berdasarkan bulan dan tahun
-            $ticketCount = Ticket::whereMonth('created_at', $month->month)
-                ->whereYear('created_at', $month->year)
+            $ticketCount = Ticket::whereMonth('created_at', $m)
+                ->whereYear('created_at', $tahunDipilih)
                 ->count();
                 
             $chartData['data'][] = $ticketCount;
