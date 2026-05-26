@@ -122,7 +122,7 @@ const formatTime = (dateString: string | undefined) => {
                                     </p>
 
                                     <!-- SUB-KONTEN LAMPIRAN - Muncul jika ada file lampiran di log, atau berkas lampiran utama di index pertama -->
-                                    <section v-if="log.attachment || (index === 0 && ticket.attachment)">
+                                    <section v-if="log.attachment || log.image || (index === 0 && ticket.attachment)">
                                         <div class="mt-2 mb-2">
                                             <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-100">
                                                 <div class="flex items-center gap-1.5 flex-1 min-w-0">
@@ -130,15 +130,15 @@ const formatTime = (dateString: string | undefined) => {
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.414 6.586a6 6 0 108.486 8.486L20.5 13"></path>
                                                     </svg>
                                                     <span class="text-[11px] font-bold text-slate-800 truncate pr-2">
-                                                        {{ log.attachment || ticket.attachment }}
+                                                        {{ log.attachment || log.image || ticket.attachment }}
                                                     </span>
                                                 </div>
-                                                <!-- Tombol Aksi - Preview Dan Download -->
+                                                
                                                 <div class="flex gap-3 text-[10px] font-medium italic shrink-0">
-                                                    <a :href="'/storage/' + (log.attachment || ticket.attachment)" target="_blank" class="text-slate-500 hover:text-sky-600">
+                                                    <a :href="'/storage/' + (log.attachment || log.image || ticket.attachment)" target="_blank" class="text-slate-500 hover:text-sky-600">
                                                         [ Preview ]
                                                     </a>
-                                                    <a :href="'/storage/' + (log.attachment || ticket.attachment)" :download="log.attachment || ticket.attachment" class="text-slate-500 hover:text-emerald-600">
+                                                    <a :href="'/storage/' + (log.attachment || log.image || ticket.attachment)" :download="log.attachment || log.image || ticket.attachment" class="text-slate-500 hover:text-emerald-600">
                                                         [ Download ]
                                                     </a>
                                                 </div>

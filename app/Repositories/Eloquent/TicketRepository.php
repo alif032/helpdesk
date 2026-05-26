@@ -529,29 +529,4 @@ class TicketRepository implements TicketRepositoryInterface
 
         return $count;
     }
-
-    /** Menutup tiket secara otomatis jika client tidak konfirmasi setelah 1x24 Jam */
-    public function autoCloseTickets()
-    {
-        // Menggunakan konstanta dari Model Ticket
-        $tickets = $this->ticket->where('status', Ticket::STATUS_WAITING_CONFIRMATION)
-            ->where('updated_at', '<', Carbon::now()->subDay())
-            ->get();
-
-        foreach ($tickets as $ticket) {
-            /** @var \App\Models\Ticket $ticket */
-            $ticket->update([
-                'status' => Ticket::STATUS_SELESAI,
-                'completed_at' => Carbon::now()
-            ]);
-
-            $this->logStatusChange(
-                $ticket->id,
-                Ticket::STATUS_SELESAI,
-                "Ditutup otomatis oleh sistem karena melebihi batas waktu konfirmasi 1x24 jam."
-            );
-        }
-
-        return $tickets->count();
-    }
 }

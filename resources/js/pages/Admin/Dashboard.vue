@@ -174,8 +174,17 @@ const chartSeries = computed(() => [
                                     <span class="text-xs font-mono text-gray-400 font-bold">{{ ticket?.no_tiket }}</span>
                                     <div>
                                         <p class="font-bold text-slate-800 text-sm">{{ ticket.title }}</p>
-                                        <p class="text-[10px] text-gray-400 mt-1 uppercase font-semibold italic">
-                                            Update: {{ ticket.updated_at ? new Date(ticket.updated_at).toLocaleDateString('id-ID') : 'Baru Diperbarui' }}
+                                        <p class="text-[10px] mt-1 uppercase font-semibold italic">
+                                            <template v-if="ticket.priority === 'high' || ticket.priority === 'urgent'">
+                                                <span v-if="ticket.status === 'Selesai'" class="text-green-600">SELESAI</span>
+                                                <span v-else class="text-amber-500">
+                                                    DEADLINE: {{ ticket.sla_deadline ? new Date(ticket.sla_deadline).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-' }}
+                                                </span>
+                                            </template>
+                                            
+                                            <span v-else class="text-gray-400">
+                                                Update: {{ ticket.updated_at ? new Date(ticket.updated_at).toLocaleDateString('id-ID') : 'Baru Diperbarui' }}
+                                            </span>
                                         </p>
                                     </div>
                                 </div>

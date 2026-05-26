@@ -53,8 +53,7 @@ class SlaRepository implements SlaRepositoryInterface
             ->update([
                 'status'        => Ticket::STATUS_SELESAI,
                 'completed_at'  => now(),
-                'system_note'   => "Tiket ditutup otomatis oleh sistem karena client tidak mengkonfirmasi dalam $hoursLimit jam."
-        ]);
+        ]); 
     }
 
     //FUNGSI SLA PRIORITAS AKTIF KETIKA TIKET DI TENTUKA PRIORITAS OLEH KATIM

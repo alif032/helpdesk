@@ -43,5 +43,4 @@ interface TicketRepositoryInterface
 
     // --- FUNGSI SLA (LOGIKA & AUTO-CLOSE) ---
     public function checkOverdueTickets();
-    public function autoCloseTickets();
 }
