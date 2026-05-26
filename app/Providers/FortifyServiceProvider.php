@@ -68,7 +68,7 @@ class FortifyServiceProvider extends ServiceProvider
                 ->post(
                     'https://challenges.cloudflare.com/turnstile/v0/siteverify',
                     [
-                        'secret'   => '0x4AAAAAADTgRGUY978Cbm0JiUm116D_zY4',
+                        'secret'   => config('services.turnstile.secret'),
                         'response' => $captchaToken,
                         'remoteip' => $request->ip(),
                     ]
