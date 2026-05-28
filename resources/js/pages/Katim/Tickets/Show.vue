@@ -155,6 +155,7 @@ const hasAnyActionPermission = () => {
                                     <option value="low">LOW (Rendah)</option>
                                     <option value="medium">MEDIUM (Sedang)</option>
                                     <option value="high">HIGH (Tinggi)</option>
+                                    <option value="urgent">URGENT (Darurat)</option>
                                 </select>
 
                                 <label class="block text-[10px] font-black text-slate-500 uppercase">Catatan Instruksi</label>
@@ -179,6 +180,7 @@ const hasAnyActionPermission = () => {
                                     <option value="low">LOW (Rendah)</option>
                                     <option value="medium">MEDIUM (Sedang)</option>
                                     <option value="high">HIGH (Tinggi)</option>
+                                    <option value="urgent">URGENT (Darurat)</option>
                                 </select>
 
                                 <label class="block text-[10px] font-black text-slate-500 uppercase">Catatan Khusus</label>

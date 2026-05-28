@@ -160,9 +160,10 @@ watch([statusFilter, sourceFilter], () => {
                                 </td>
 
                                 <td class="px-6 py-4 text-center uppercase text-[10px] font-black tracking-wider">
-                                    <span v-if="ticket.priority?.toLowerCase() === 'high'" class="text-rose-600 bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-100/70">🔥 High</span>
-                                    <span v-else-if="ticket.priority?.toLowerCase() === 'medium'" class="text-amber-600 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-100/70">⚡ Medium</span>
-                                    <span v-else-if="ticket.priority?.toLowerCase() === 'low'" class="text-blue-600 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100/70">💧 Low</span>
+                                    <span v-if="ticket.priority?.toLowerCase() === 'urgent'" class="text-purple-700 bg-purple-100 px-2.5 py-1 rounded-xl border border-purple-200 font-semibold uppercase tracking-wider text-[11px]">Urgent</span>
+                                    <span v-else-if="ticket.priority?.toLowerCase() === 'high'" class="text-rose-600 bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-100/70">High</span>
+                                    <span v-else-if="ticket.priority?.toLowerCase() === 'medium'" class="text-amber-600 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-100/70">Medium</span>
+                                    <span v-else-if="ticket.priority?.toLowerCase() === 'low'" class="text-blue-600 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100/70">Low</span>
                                     <span v-else class="text-slate-400 italic font-normal normal-case">Unset</span>
                                 </td>
 

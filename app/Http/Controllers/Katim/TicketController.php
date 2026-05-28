@@ -67,7 +67,7 @@ class TicketController extends Controller
         Gate::authorize('ticket.handle.team');
 
         $validated = $request->validate([
-            'priority' => 'required|in:low,medium,high',
+            'priority' => 'required|in:low,medium,high,urgent',
             'note' => 'nullable|string|max:500',
         ]);
 
@@ -103,7 +103,7 @@ class TicketController extends Controller
 
         $request->validate([
             'technician_id' => 'required|exists:users,id',
-            'priority' => 'required|in:low,medium,high',
+            'priority' => 'required|in:low,medium,high,urgent',
             'note' => 'nullable|string'
         ]);
 

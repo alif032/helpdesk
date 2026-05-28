@@ -104,7 +104,7 @@ const props = defineProps<{
                         <div 
                             v-for="task in my_tasks" 
                             :key="task.id" 
-                            class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm transition-all cursor-pointer group flex flex-col justify-between min-h-[140px]" 
+                            class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm transition-all cursor-pointer group flex flex-col justify-between min-h-35" 
                             :class="task.status?.toLowerCase() === 'konfirmasi' ? 'hover:border-amber-200 bg-amber-50/5' : 'hover:border-blue-200'"
                             @click="$inertia.visit(`/teknisi/tickets/${task.id}`)"
                         >

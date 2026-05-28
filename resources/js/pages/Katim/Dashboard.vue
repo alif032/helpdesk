@@ -176,7 +176,7 @@ const props = defineProps<{
                                         <div class="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-[9px] mr-2 font-bold uppercase border border-blue-200/30 shrink-0">
                                             {{ ticket.technician.name.charAt(0) }}
                                         </div>
-                                        <span class="break-words leading-snug">{{ ticket.technician.name }}</span>
+                                        <span class="wrap-break-word leading-snug">{{ ticket.technician.name }}</span>
                                     </div>
                                     <span v-else class="text-gray-400 italic font-medium">Belum Diplot</span>
                                 </td>
@@ -186,9 +186,10 @@ const props = defineProps<{
                                 </td>
 
                                 <td class="px-6 py-4 text-center uppercase text-[10px] font-black tracking-wider">
-                                    <span v-if="ticket.priority?.toLowerCase() === 'high'" class="text-rose-600 bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-100/70">🔥 High</span>
-                                    <span v-else-if="ticket.priority?.toLowerCase() === 'medium'" class="text-amber-600 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-100/70">⚡ Medium</span>
-                                    <span v-else-if="ticket.priority?.toLowerCase() === 'low'" class="text-blue-600 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100/70">💧 Low</span>
+                                    <span v-if="ticket.priority?.toLowerCase() === 'urgent'" class="text-purple-700 bg-purple-100 px-2.5 py-1 rounded-xl border border-purple-200 font-semibold uppercase tracking-wider text-[11px]">Urgent</span>
+                                    <span v-else-if="ticket.priority?.toLowerCase() === 'high'" class="text-rose-600 bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-100/70">High</span>
+                                    <span v-else-if="ticket.priority?.toLowerCase() === 'medium'" class="text-amber-600 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-100/70">Medium</span>
+                                    <span v-else-if="ticket.priority?.toLowerCase() === 'low'" class="text-blue-600 bg-blue-50 px-2.5 py-1 rounded-xl border border-blue-100/70">Low</span>
                                     <span v-else class="text-slate-400 italic font-normal normal-case">Unset</span>
                                 </td>
 
