@@ -68,6 +68,7 @@ const getSlaClass = (priority: string | undefined) => {
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden w-full">
         
         <table class="w-full text-left border-collapse table-fixed">
+            <!-- HEADER TABLE DAN NAMA JUDUL KOLOM -->
             <thead class="bg-slate-100/80 border-b border-slate-200">
                 <tr>
                     <th class="w-[100px] p-3 md:p-4 text-xs md:text-sm font-bold text-slate-700">No Tiket</th>
@@ -80,6 +81,7 @@ const getSlaClass = (priority: string | undefined) => {
                 </tr>
             </thead>
 
+            <!-- ISI TABEL DAN DATA TABEL -->
             <tbody class="divide-y divide-slate-100">
                 <tr v-for="ticket in paginatedTickets" :key="ticket.id" class="hover:bg-slate-50 transition-colors">
                     <td class="p-3 md:p-4 text-xs md:text-sm font-medium text-slate-900 truncate">{{ ticket.no_tiket }}</td>
@@ -89,6 +91,7 @@ const getSlaClass = (priority: string | undefined) => {
                         {{ ticket.category?.name || ticket.subcategory?.name || '_' }}
                     </td>
                     
+                    <!--  MENGAMBIL DAN MENAMPILKAN STATUS TICKET -->
                     <td class="p-3 md:p-4 text-center">
                         <span :class="getStatusClass(ticket.status)" 
                               class="px-2 py-1 rounded-md text-[10px] md:text-xs font-bold text-white shadow-sm uppercase whitespace-normal break-words inline-block max-w-[120px]">
@@ -96,6 +99,7 @@ const getSlaClass = (priority: string | undefined) => {
                         </span>
                     </td>
 
+                    <!--  PRIORITA STATUS KETIKA BELUM DI SENTUH KATIM -->
                     <td class="p-3 md:p-4 text-center">
                         <span v-if="ticket.status?.toLowerCase() === 'baru'" 
                             class="px-2 py-1 rounded-md text-[9px] md:text-[10px] font-bold bg-amber-100 text-amber-800 shadow-sm uppercase animate-pulse inline-block whitespace-normal break-words max-w-[100px]">
@@ -107,6 +111,7 @@ const getSlaClass = (priority: string | undefined) => {
                         </span>
                     </td>
 
+                    <!-- AKSI BUTTON ACTION MENAMPILKAN DETAIL TICKET -->
                     <td class="p-3 md:p-4 text-center">
                         <div class="flex items-center justify-center gap-1 md:gap-3">
                             <button @click="$emit('open-detail', ticket)" class="text-sky-500 hover:text-sky-700 font-bold text-xs md:text-sm">Detail</button>
@@ -119,6 +124,7 @@ const getSlaClass = (priority: string | undefined) => {
             </tbody>
         </table>
 
+        <!-- PENGATURAN PAGNATIONN UNTUK PAGE HALAMAN  -->
         <div class="p-4 border-t border-slate-200 flex items-center justify-between text-xs md:text-sm">
             <span class="text-slate-500 font-bold">Halaman {{ currentPage }} / {{ totalPages }}</span>
             <div class="flex gap-2">

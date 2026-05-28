@@ -82,4 +82,8 @@ class Ticket extends Model
     {
         return $this->belongsTo(SourceInformation::class, 'source_information_id');
     }
+    public function slaConfig()
+    {
+        return $this->belongsTo(\App\Models\Sla::class, 'priority', 'priority');
+    }
 }
