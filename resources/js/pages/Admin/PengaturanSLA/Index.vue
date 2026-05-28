@@ -38,8 +38,11 @@ const groupedSlas = computed(() => {
     props.slas.forEach(item => {
         const date = new Date(item.created_at);
         const groupKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()} ${date.getHours()}:${date.getMinutes()}`;
-        if (!groups[groupKey]) {
-            groups[groupKey] = { urgent: '-', high: '-', medium: '-', low: '-', auto_close: item.auto_close_days, created_at: item.created_at };
+       if (!groups[groupKey]) {
+           groups[groupKey] = { urgent: '-', high: '-', medium: '-', low: '-', auto_close: item.auto_close_days, created_at: item.created_at };
+        } else {
+            // Selalu ambil nilai auto_close terbaru dari record yang sedang diproses di dalam grup yang sama
+            groups[groupKey].auto_close = item.auto_close_days;
         }
         //Mengkonversi nilai waktu, menit, dari server menjadi string jam  
         const val = (item.resolution_time / 60) + ' Jam';

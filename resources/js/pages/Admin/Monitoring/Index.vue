@@ -88,11 +88,10 @@ const openSlaModal = (ticket: Ticket) => {
 const notifications = ref<{ id: number; message: string; detail: string }[]>([]);
 const scanTickets = () => {
     const now = new Date().getTime();
-    // Menggunakan array tiket agar fleksibel
     const tempNotif: { id: number, message: string, detail: string }[] = [];
 
     ticketsList.value.forEach((ticket: any) => {
-        // 1. Logika SLA (< 1 jam)
+        // 1. Logika SLA (< 1 jam) - TETAPKAN INI UNTUK NOTIFIKASI DI LAYAR
         if (ticket.status !== 'Selesai' && ticket.sla_deadline) {
             const deadline = new Date(ticket.sla_deadline).getTime();
             const diff = deadline - now;
@@ -106,14 +105,13 @@ const scanTickets = () => {
                 });
             }
         }
-
-        // 2. Auto-Close Trigger (1x24 Jam)
-        if (ticket.status === 'menunggu_konfirmasi' && ticket.updated_at) {
-            const lastUpdate = new Date(ticket.updated_at).getTime();
-            if (now - lastUpdate > 86400000) {
-                router.post(`/admin/monitoring-ticket/autoclose/${ticket.id}`, {}, { preserveScroll: true });
-            }
-        }
+        // // 2. Auto-Close Trigger (1x24 Jam)
+        // if (ticket.status === 'menunggu_konfirmasi' && ticket.updated_at) {
+        //     const lastUpdate = new Date(ticket.updated_at).getTime();
+        //     if (now - lastUpdate > 86400000) {
+        //         router.post(`/admin/monitoring-ticket/autoclose/${ticket.id}`, {}, { preserveScroll: true });
+        //     }
+        // }
     });
     notifications.value = tempNotif;
 };
@@ -127,9 +125,15 @@ onMounted(() => {
 
 <template>
     <Head title="Monitoring Tiket" />
+    
     <AppLayout>
+        
+        <!-- NOTIFICATION SECTION -->
         <NotificationToast :notifications="notifications" />
+        
         <div class="p-6">
+            
+            <!-- FILTERING SECTION -->
             <MonitoringFilter 
                 v-model:search="search" v-model:status="status" v-model:priority="priority" v-model:opd="opd"
                 :statuses="statuses" 
@@ -138,11 +142,28 @@ onMounted(() => {
                 @filter="applyFilter" 
             />
 
-            <MonitoringTable :tickets="ticketsList" :search="search" @open-detail="openDetail" @open-sla="openSlaModal" />
+            <!-- TABLE SECTION -->
+            <MonitoringTable 
+                :tickets="ticketsList" 
+                :search="search" 
+                @open-detail="openDetail" 
+                @open-sla="openSlaModal" 
+            />
 
-            <MonitoringDetailModal :is-open="isModalOpen" :ticket="selectedTicket" @close="isModalOpen = false" />
+           <!-- DETAIL MODAL SECTION -->
+            <MonitoringDetailModal 
+                :is-open="isModalOpen" 
+                :ticket="selectedTicket" 
+                @close="isModalOpen = false" 
+            />
 
-            <MonitoringSlaModal :is-open="isSlaModalOpen" :ticket="selectedSlaTicket" @close="isSlaModalOpen = false" />
+            <!-- SLA MODAL SECTION -->
+            <MonitoringSlaModal 
+                :is-open="isSlaModalOpen" 
+                :ticket="selectedSlaTicket" 
+                @close="isSlaModalOpen = false" 
+            />
+            
         </div>
     </AppLayout>
 </template>

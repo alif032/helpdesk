@@ -44,7 +44,8 @@ class TicketController extends Controller
             'histories' => function($query) {
                 $query->orderBy('created_at', 'asc')->with('user');
             }, 
-            'subcategory.team'
+            'subcategory.team',
+            'slaConfig'
         ]);
 
         return Inertia::render('Admin/Monitoring/Index', [
