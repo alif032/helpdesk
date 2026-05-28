@@ -38,7 +38,7 @@ const handleConfirm = () => {
     <Head title="Detail Tiket" />
 
     <AppLayout>
-        <div class="max-w-3xl mx-auto bg-white p-10 border-2 border-sky-400 rounded-lg shadow-lg relative my-8 min-h-[800px]">
+        <div class="max-w-3xl mx-auto bg-white p-10 border-2 border-sky-400 rounded-lg shadow-lg relative my-8 min-h-200">
             
             <div class="flex justify-between items-center border-b-2 border-slate-800 pb-3 mb-8">
                 <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Detail Tiket</h1>
