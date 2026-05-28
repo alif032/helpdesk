@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             SubcategorySeeder::class,
             SourceInformationSeeder::class,
             UserSeeder::class,
+            SlaSeeder::class,
         ]);
     }
 }
