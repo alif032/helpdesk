@@ -29,6 +29,15 @@ const startTimer = () => {
         const status = props.ticket?.status?.toLowerCase();
         const now = new Date().getTime();
 
+        // --- TAMBAHAN: CEK APAKAH SUDAH ADA TEKNISI ---
+        // Jika belum ada teknisi, tampilkan status menunggu dan hentikan fungsi
+        if (!(props.ticket as any)?.technician_id) {
+            timerText.value = '00:00:00';
+            statusSlaText.value = 'MENUNGGU TEKNISI';
+            badgeColorClass.value = 'bg-slate-400 text-white';
+            return; // Fungsi berhenti di sini, timer tidak akan jalan
+        }
+
         // 1. KONDISI KONFIRMASI (Auto-Close)
         if (status?.includes('waiting') || status?.includes('konfirmasi')) {
             const updatedAt = new Date((props.ticket as any)?.updated_at || now).getTime();
