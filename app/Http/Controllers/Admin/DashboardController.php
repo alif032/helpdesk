@@ -49,7 +49,8 @@ class DashboardController extends Controller
         // Hanya menarik data tiket dengan prioritas 'Tinggi' atau 'High'
         $urgentTickets = Ticket::where(function($query) {
             $query->where('priority', 'Tinggi')
-                  ->orWhere('priority', 'High');
+                  ->orWhere('priority', 'High')
+                  ->orWhere('priority', 'urgent');
         })
         ->orderBy('updated_at', 'desc')
         ->paginate(5);

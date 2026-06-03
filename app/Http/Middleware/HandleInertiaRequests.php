@@ -37,14 +37,18 @@ class HandleInertiaRequests extends Middleware
     {
         return array_merge(parent::share($request), [
             'auth' => [
-                'user' => $request->user(),
-                // Perbaiki baris ini agar mengambil SEMUA permission dari role juga
+                'user' => $request->user() ? [
+                    'id' => $request->user()->id,
+                    'name' => $request->user()->name,
+                    // Tambahkan baris role ini:
+                    'role' => $request->user()->getRoleNames()->first(),
+                ] : null,
                 'permissions' => $request->user() ? $request->user()->getAllPermissions()->pluck('name') : [],
                 'roles' => $request->user() ? $request->user()->getRoleNames() : [],
             ],
             'tickets' => function () {
                 return \App\Models\Ticket::where('status', '!=', 'Selesai')->get();
-          },
+            },
         ]);
     }
 }

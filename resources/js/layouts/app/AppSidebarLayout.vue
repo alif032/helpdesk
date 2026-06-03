@@ -77,6 +77,7 @@ onMounted(() => {
             
             <div class="relative">
                 <NotificationToast 
+                    v-if="['admin', 'katim', 'teknisi'].includes(String(page.props.auth?.user?.role).toLowerCase())"
                     :notifications="notifications" 
                     @dismiss="(id: number) => notifications = notifications.filter(n => n.id !== id)" 
                 />
