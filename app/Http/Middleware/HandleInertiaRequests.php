@@ -42,6 +42,9 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => $request->user() ? $request->user()->getAllPermissions()->pluck('name') : [],
                 'roles' => $request->user() ? $request->user()->getRoleNames() : [],
             ],
+            'tickets' => function () {
+                return \App\Models\Ticket::where('status', '!=', 'Selesai')->get();
+          },
         ]);
     }
 }

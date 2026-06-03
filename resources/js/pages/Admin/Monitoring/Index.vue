@@ -129,7 +129,7 @@ onMounted(() => {
     <AppLayout>
         
         <!-- NOTIFICATION SECTION -->
-        <NotificationToast :notifications="notifications" />
+        <NotificationToast :notifications="notifications as any" />
         
         <div class="p-6">
             

@@ -103,22 +103,18 @@ const chartSeries = computed(() => [
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="p-6 bg-gray-50 min-h-screen">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
-                
                 <div class="bg-blue-600 p-6 rounded-2xl text-white shadow-lg transition hover:scale-105 duration-300">
                     <p class="text-sm font-medium opacity-90">Total Ticket</p>
                     <h3 class="text-5xl font-black mt-2">{{ stats.total }}</h3>
                 </div>
-
                 <div class="bg-blue-500 p-6 rounded-2xl text-white shadow-lg transition hover:scale-105 duration-300">
                     <p class="text-sm font-medium opacity-90">Tiket Baru</p>
                     <h3 class="text-5xl font-black mt-2">{{ stats.baru }}</h3>
                 </div>
-
                 <div class="bg-blue-500 p-6 rounded-2xl text-white shadow-lg transition hover:scale-105 duration-300">
                     <p class="text-sm font-medium opacity-90">Tiket Selesai</p>
                     <h3 class="text-5xl font-black mt-2">{{ stats.selesai }}</h3>
                 </div>
-
                 <div class="bg-blue-500 p-6 rounded-2xl text-white shadow-lg transition hover:scale-105 duration-300">
                     <p class="text-sm font-medium opacity-90">Tiket Dipending</p>
                     <h3 class="text-5xl font-black mt-2">{{ stats.pending }}</h3>
@@ -126,37 +122,15 @@ const chartSeries = computed(() => [
             </div>
             
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-            
                 <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col h-fit">
-                    <div>
-                        <div class="flex justify-between items-center mb-6">
-                            <h4 class="font-bold text-gray-800 uppercase tracking-widest text-sm">Grafik Bulanan Tickets</h4>
-                            
-                            <div class="relative">
-                                <select 
-                                    v-model="selectedYear"
-                                    class="bg-gray-50 border border-gray-200 text-gray-700 py-1.5 px-3 pr-8 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent appearance-none cursor-pointer"
-                                >
-                                    <option v-for="year in yearOptions" :key="year" :value="year">
-                                        Tahun {{ year }}
-                                    </option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-500">
-                                    <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                        <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
-                                    </svg>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="h-64">
-                            <VueApexCharts 
-                                type="bar" 
-                                height="100%" 
-                                :options="chartOptions" 
-                                :series="chartSeries" 
-                            />
-                        </div>
+                    <div class="flex justify-between items-center mb-6">
+                        <h4 class="font-bold text-gray-800 uppercase tracking-widest text-sm">Grafik Bulanan Tickets</h4>
+                        <select v-model="selectedYear" class="bg-gray-50 border border-gray-200 text-gray-700 py-1.5 px-3 pr-8 rounded-xl text-xs font-semibold focus:outline-none appearance-none cursor-pointer">
+                            <option v-for="year in yearOptions" :key="year" :value="year">Tahun {{ year }}</option>
+                        </select>
+                    </div>
+                    <div class="h-64">
+                        <VueApexCharts type="bar" height="100%" :options="chartOptions" :series="chartSeries" />
                     </div>
                 </div>
 
@@ -177,73 +151,54 @@ const chartSeries = computed(() => [
                                         <p class="text-[10px] mt-1 uppercase font-semibold italic">
                                             <template v-if="ticket.priority === 'high' || ticket.priority === 'urgent'">
                                                 <span v-if="ticket.status === 'Selesai'" class="text-green-600">SELESAI</span>
-                                                <span v-else class="text-amber-500">
-                                                    DEADLINE: {{ ticket.sla_deadline ? new Date(ticket.sla_deadline).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-' }}
+                                                <span v-else>
+                                                    <span :class="new Date(ticket.sla_deadline) < new Date() ? 'text-red-600 font-bold animate-pulse' : 'text-amber-500'">
+                                                        {{ new Date(ticket.sla_deadline) < new Date() ? 'OVERDUE:' : 'DEADLINE:' }} 
+                                                        {{ ticket.sla_deadline ? new Date(ticket.sla_deadline).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-' }}
+                                                    </span>
                                                 </span>
                                             </template>
-                                            
                                             <span v-else class="text-gray-400">
-                                                Update: {{ ticket.updated_at ? new Date(ticket.updated_at).toLocaleDateString('id-ID') : 'Baru Diperbarui' }}
+                                                Update: {{ ticket.updated_at ? new Date(ticket.updated_at).toLocaleDateString('id-ID') : 'Baru' }}
                                             </span>
                                         </p>
                                     </div>
                                 </div>
-                                
-                                <span class="text-white px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider shadow-sm bg-red-600 shadow-red-100">
-                                    HIGH
-                                </span>
+                                <span class="text-white px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider shadow-sm bg-red-600 shadow-red-100">HIGH</span>
                             </div>
 
                             <div v-if="urgentTickets.data.length === 0" class="text-center py-10 text-gray-400 italic">
-                                Belum ada tiket mendesak.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div v-if="urgentTickets.links && urgentTickets.links.length > 2" 
-                        class="mt-6 border-t border-gray-100 pt-4 flex justify-center md:justify-end items-center text-sm text-gray-500">
-                        <div class="flex items-center gap-2.5">
-                            
-                            <template v-for="(link, index) in [urgentTickets.links[0]]" :key="'prev-' + index">
-                                <Link v-if="link.url" :href="link.url" class="text-slate-600 hover:text-blue-600 font-bold text-base">
-                                    &laquo;
-                                </Link>
-                                <span v-else class="text-gray-300 cursor-not-allowed text-base">&laquo;</span>
-                            </template>
-
-                            <div class="flex items-center gap-1.5">
-                                <template v-for="(link, index) in urgentTickets.links.slice(1, -1)" :key="'page-' + index">
-                                    <Link v-if="link.url && !link.active" :href="link.url" class="text-slate-400 hover:text-blue-600 font-medium">
-                                        {{ link.label }}
-                                    </Link>
-                                    <span v-else-if="link.active" class="text-slate-950 font-extrabold">
-                                        {{ link.label }}
-                                    </span>
-                                    <span v-else class="text-slate-400">{{ link.label }}</span>
-
-                                    <span v-if="index < urgentTickets.links.slice(1, -1).length - 1" class="text-gray-300 select-none">|</span>
-                                </template>
-                            </div>
-
-                            <template v-for="(link, index) in [urgentTickets.links[urgentTickets.links.length - 1]]" :key="'next-' + index">
-                                <Link v-if="link.url" :href="link.url" class="text-slate-600 hover:text-blue-600 font-bold text-base">
-                                    &raquo;
-                                </Link>
-                                <span v-else class="text-gray-300 cursor-not-allowed text-base">&raquo;</span>
-                            </template>
-
+                            Belum ada tiket mendesak.
                         </div>
                     </div>
                 </div>
 
+                <div v-if="urgentTickets.links && urgentTickets.links.length > 2" 
+                    class="mt-6 border-t border-gray-100 pt-4 flex justify-end items-center gap-1">
+                    
+                    <template v-for="(link, index) in urgentTickets.links" :key="index">
+                        <Link 
+                            v-if="link.url" 
+                            :href="link.url"
+                            class="px-3 py-1.5 rounded-lg border text-sm font-semibold transition duration-200"
+                            :class="link.active 
+                                ? 'bg-blue-600 text-white border-blue-600 shadow-md' 
+                                : 'bg-white text-gray-600 border-gray-200 hover:bg-blue-50 hover:text-blue-600'"
+                            v-html="link.label"
+                        />
+                        <span 
+                            v-else 
+                            class="px-3 py-1.5 rounded-lg border border-transparent text-gray-300 text-sm" 
+                            v-html="link.label"
+                        ></span>
+                    </template>
+                </div>
             </div>
+        </div>
         </div>
     </AppLayout>
 </template>
 
 <style scoped>
-/* Memberikan penebalan teks otomatis pada nomor halaman yang aktif di pagination */
-:deep(.active) {
-    font-weight: bold;
-}
+:deep(.active) { font-weight: bold; }
 </style>
