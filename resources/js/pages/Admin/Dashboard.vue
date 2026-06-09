@@ -102,7 +102,11 @@ const chartSeries = computed(() => [{ name: 'Tickets', data: props.chartData?.da
                                 <div>
                                     <p class="font-bold text-slate-800 text-sm">{{ ticket.title }}</p>
                                     <p class="text-[10px] mt-0.5 uppercase font-semibold">
-                                        <span v-if="!ticket.sla_deadline || isNaN(new Date(ticket.sla_deadline).getTime())" class="text-amber-500 font-bold">
+                                        <span v-if="ticket.status === 'Selesai'" class="text-emerald-600 font-bold">
+                                            SELESAI
+                                        </span>
+
+                                        <span v-else-if="!ticket.sla_deadline || isNaN(new Date(ticket.sla_deadline).getTime())" class="text-amber-500 font-bold">
                                             PROSES
                                         </span>
 

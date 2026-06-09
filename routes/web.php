@@ -9,6 +9,7 @@ use App\Http\Controllers\Client;
 use App\Http\Controllers\Helpdesk;
 use App\Http\Controllers\Katim;
 use App\Http\Controllers\Teknisi;
+use App\Http\Controllers\WelcomeController;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 
 Route::get('/', function () {

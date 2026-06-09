@@ -1,26 +1,19 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+
 import { 
     Monitor, 
     Wifi, 
     Cpu, 
     Send, 
-    CheckCircle, 
+    CheckCircle,
     Clock, 
-    UserCheck, 
-    ChevronRight,
-    Phone,
+    UserCheck,
+    ChevronRight, 
+    Phone, 
     Mail
 } from 'lucide-vue-next';
 
-// Data Statistik (Bisa ditarik dari props nantinya)
-const stats = [
-    { label: 'Tiket Masuk', value: '320', icon: Send, color: 'text-blue-600' },
-    { label: 'Sedang Diproses', value: '30', icon: Clock, color: 'text-amber-500' },
-    { label: 'Selesai', value: '290', icon: CheckCircle, color: 'text-emerald-500' },
-];
-
-// Alur Proses
 const steps = [
     { title: 'Buat Laporan', desc: 'Client mengisi form kendala IT.', icon: Send },
     { title: 'Verifikasi', desc: 'Katim memvalidasi & pilih teknisi.', icon: UserCheck },
@@ -36,12 +29,15 @@ const steps = [
         <nav class="sticky top-0 z-50 border-b bg-white/80 backdrop-blur-md">
             <div class="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
                 <div class="flex items-center gap-3">
-                    <div class="h-10 w-10 overflow-hidden">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Logo_Kabupaten_Karawang.png/640px-Logo_Kabupaten_Karawang.png" alt="Logo Karawang" class="h-full w-full object-contain">
+                    <div class="h-16 w-16 flex items-center justify-center overflow-hidden">
+                        <img src="/image/Logo_Helpdesk.png" 
+                            alt="Logo Karawang" 
+                            class="h-full w-full object-contain">
                     </div>
+                    
                     <div>
-                        <span class="block text-lg font-bold leading-none tracking-tight text-slate-900 uppercase">Ticketing</span>
-                        <span class="text-[10px] font-bold tracking-widest text-blue-600 uppercase">Kominfo Karawang</span>
+                        <span class="block text-xl font-bold leading-none tracking-tight text-slate-900 uppercase">Ticketing</span>
+                        <span class="text-xs font-bold tracking-widest text-blue-600 uppercase">Kominfo Karawang</span>
                     </div>
                 </div>
                 <div class="hidden gap-8 text-sm font-bold uppercase tracking-wide md:flex">
@@ -130,22 +126,6 @@ const steps = [
                         </div>
                         <h4 class="font-bold uppercase tracking-wide text-slate-900">{{ step.title }}</h4>
                         <p class="mt-2 px-4 text-xs font-medium text-slate-500 leading-relaxed">{{ step.desc }}</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="py-24 bg-white">
-            <div class="mx-auto max-w-7xl px-6">
-                <div class="rounded-[3rem] bg-slate-900 px-12 py-16 text-white shadow-2xl">
-                    <div class="grid gap-12 text-center md:grid-cols-3">
-                        <div v-for="stat in stats" :key="stat.label">
-                            <div class="mb-4 flex justify-center">
-                                <component :is="stat.icon" :class="stat.color" :size="32" />
-                            </div>
-                            <div class="text-4xl font-black">{{ stat.value }}</div>
-                            <div class="mt-1 text-sm font-bold uppercase tracking-[0.2em] text-slate-400">{{ stat.label }}</div>
-                        </div>
                     </div>
                 </div>
             </div>
