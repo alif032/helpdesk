@@ -136,9 +136,36 @@ const mainNavItems = computed((): NavItem[] => {
                     <SidebarMenuButton size="lg" as-child>
                         <Link
                             :href="`/${userRoles[0]?.toLowerCase() || 'client'}/dashboard`"
-                            class="transition-all duration-300"
+                            class="rounded-xl transition-all duration-300 hover:bg-slate-50 dark:hover:bg-slate-900"
                         >
-                            <AppLogo />
+                            <div
+                                class="flex h-12 w-full items-center gap-3 py-1"
+                            >
+                                <div
+                                    class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/50 bg-slate-100 p-1 shadow-sm dark:border-slate-700/50 dark:bg-slate-800"
+                                >
+                                    <img
+                                        src="/image/Logo_Helpdesk.png"
+                                        alt="Logo Helpdesk"
+                                        class="h-full w-full object-contain"
+                                    />
+                                </div>
+
+                                <div
+                                    class="flex flex-col justify-center gap-0.5 text-left text-[13px] font-semibold tracking-wider uppercase group-data-[collapsible=icon]:hidden"
+                                >
+                                    <span
+                                        class="leading-tight text-slate-900 dark:text-slate-100"
+                                    >
+                                        Ticketing
+                                    </span>
+                                    <span
+                                        class="leading-tight text-blue-600 dark:text-blue-400"
+                                    >
+                                        Kominfo
+                                    </span>
+                                </div>
+                            </div>
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
