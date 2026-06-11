@@ -18,10 +18,15 @@ const attachmentForm = useForm({
 const submitAttachment = () => {
     attachmentForm.post(`/client/tickets/${props.ticket.id}/upload-attachment`, {
         preserveScroll: true,
+        forceFormData: true, // <-- PERBAIKAN UTAMA: Memaksa kirim data biner (file) ke Laravel
         onSuccess: () => {
             attachmentForm.reset();
             alert('Lampiran berhasil diunggah!');
         },
+        onError: (errors) => {
+            console.error('Gagal mengunggah lampiran:', errors);
+            alert('Gagal mengunggah file. Pastikan format sesuai (JPG/PNG/PDF) dan ukuran maks 2MB.');
+        }
     });
 };
 
@@ -29,7 +34,12 @@ const submitAttachment = () => {
 const confirmForm = useForm({});
 const handleConfirm = () => {
     if(confirm('Apakah Anda yakin laporan ini sudah selesai?')) {
-        confirmForm.post(`/client/tickets/${props.ticket.id}/confirm`);
+        confirmForm.post(`/client/tickets/${props.ticket.id}/confirm`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                alert('Terima kasih! Tiket dinyatakan Selesai.');
+            }
+        });
     }
 };
 </script>
@@ -45,9 +55,7 @@ const handleConfirm = () => {
                 <TicketStatusBadge :status="ticket.status" />
             </div>
 
-            <!-- Mengirim data ke TicketInfoCard -->
             <TicketInfoCard :ticket="ticket">
-                <!-- Mengisi slot attachment-action -->
                 <template #attachment-action>
                     <div class="flex flex-col gap-2 w-52">
                         <input 
@@ -55,6 +63,7 @@ const handleConfirm = () => {
                             @change="attachmentForm.attachment = $event.target.files[0]" 
                             id="file-up" 
                             class="hidden" 
+                            accept="image/*,application/pdf"
                         />
                         
                         <label for="file-up" class="bg-gray-400 text-white text-[11px] py-1.5 px-4 rounded text-center cursor-pointer font-bold uppercase shadow-sm hover:bg-gray-500 transition-all">
@@ -73,8 +82,7 @@ const handleConfirm = () => {
                 </template>
             </TicketInfoCard>
 
-            <!-- Tombol Konfirmasi Selesai -->
-            <div v-if="ticket.status === 'Menunggu Konfirmasi' || ticket.status === 'waiting_confirmation'" class="mt-6">
+            <div v-if="ticket.status.toLowerCase().includes('konfirmasi') || ticket.status === 'waiting_confirmation'" class="mt-6">
                 <button @click="handleConfirm" class="bg-green-500 text-white px-8 py-2 rounded-md font-bold shadow-md hover:bg-green-600 transition-all uppercase text-sm">
                     Konfirmasi Selesai
                 </button>

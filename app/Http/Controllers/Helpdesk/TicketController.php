@@ -71,7 +71,7 @@ class TicketController extends Controller
             'description' => 'required|string',
             'subcategory_id' => 'required|exists:subcategories,id',
             'opd_id' => 'required|exists:opds,id',
-            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:20480',
         ]);
 
         if ($request->hasFile('attachment')) {
@@ -109,7 +109,7 @@ class TicketController extends Controller
         Gate::authorize('ticket.view.own');
 
         $request->validate([
-            'attachment' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
+            'attachment' => 'required|file|mimes:jpg,jpeg,png,pdf|max:20480',
         ]);
 
         $ticket = $this->ticketRepo->getById($id);
