@@ -72,8 +72,11 @@ Route::middleware(['auth'])->group(function () {
         //-- MANAGEMENT SLA -- 
         Route::get('/sla', [Admin\SlaController::class, 'index'])->name('sla.index');
         Route::post('/sla', [Admin\SlaController::class, 'store'])->name('sla.store');
-    });
 
+        Route::resource('subcategories', Admin\SubcategoryController::class);
+
+    });
+    
     // --- GRUP HELPDESK ---
     Route::prefix('helpdesk')->middleware('role:Helpdesk')->name('helpdesk.')->group(function () {
         Route::get('/dashboard', [Helpdesk\DashboardController::class, 'index'])->middleware('can:dashboard.view')->name('dashboard');

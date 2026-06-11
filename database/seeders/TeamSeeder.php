@@ -14,9 +14,9 @@ class TeamSeeder extends Seeder
     public function run(): void
     {
         $teams = [
-            ['id' => 1, 'name' => 'Jaringan', 'description' => 'Menangani infrastruktur jaringan dan internet.'],
+            ['id' => 1, 'name' => 'Infrastruktur', 'description' => 'Menangani infrastruktur jaringan dan internet.'],
             ['id' => 2, 'name' => 'Aplikasi', 'description' => 'Menangani pengembangan dan error aplikasi/website.'],
-            ['id' => 3, 'name' => 'Infrastruktur', 'description' => 'Menangani server, virtual machine, dan hosting.'],
+            ['id' => 3, 'name' => 'Persandian', 'description' => 'Menangani server, virtual machine, dan hosting.'],
         ];
 
         foreach ($teams as $team) {

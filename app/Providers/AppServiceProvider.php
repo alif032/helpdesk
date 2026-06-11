@@ -16,6 +16,8 @@ use App\Repositories\Interfaces\TicketRepositoryInterface;
 use App\Repositories\Eloquent\TicketRepository;
 use App\Repositories\Interfaces\SlaRepositoryInterface;
 use App\Repositories\Eloquent\SlaRepository;
+use App\Repositories\Interfaces\SubcategoryRepositoryInterface;
+use App\Repositories\Eloquent\SubcategoryRepository;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(TicketRepositoryInterface::class, TicketRepository::class);
         $this->app->bind(RoleRepositoryInterface::class, RoleRepository::class);
         $this->app->bind(SlaRepositoryInterface::class, SlaRepository::class);
+        $this->app->bind(SubcategoryRepositoryInterface::class, SubcategoryRepository::class);
     }
 
     /**

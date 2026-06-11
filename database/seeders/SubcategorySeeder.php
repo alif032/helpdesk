@@ -14,7 +14,7 @@ class SubcategorySeeder extends Seeder
     public function run(): void
     {
         $subcategories = [
-            // Subkategori Jaringan -> Tim Jaringan (ID: 1)
+            // Subkategori Infrastruktur -> Tim Jaringan (ID: 1)
             ['team_id' => 1, 'name' => 'Internet Mati/Lambat'],
             ['team_id' => 1, 'name' => 'Masalah Kabel LAN/WiFi'],
 
@@ -22,7 +22,7 @@ class SubcategorySeeder extends Seeder
             ['team_id' => 2, 'name' => 'Error Website OPD'],
             ['team_id' => 2, 'name' => 'Lupa Password Akun'],
 
-            // Subkategori Infrastruktur -> Tim Infrastruktur (ID: 3)
+            // Subkategori Persandian -> Tim Persandian (ID: 3)
             ['team_id' => 3, 'name' => 'Perbaikan Server/VM'],
             ['team_id' => 3, 'name' => 'Request Hosting Baru'],
         ];

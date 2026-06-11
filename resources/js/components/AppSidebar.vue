@@ -119,6 +119,12 @@ const mainNavItems = computed((): NavItem[] => {
                     href: '/admin/sla',
                     show: can('sla.manage'),
                 },
+
+                {
+                    title: 'SubCategory',
+                    href : '/admin/subcategories',
+                    show : isAdmin,
+                },
             ].filter((sub) => sub.show) as NavItem[], // Tambahkan type cast di sini
         },
     ];

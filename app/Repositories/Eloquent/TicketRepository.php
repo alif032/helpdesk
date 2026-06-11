@@ -502,6 +502,15 @@ class TicketRepository implements TicketRepositoryInterface
             ->orderBy('month')
             ->get();
     }
+    public function getStatistics()
+    {
+        // Menggunakan query langsung ke model Ticket untuk menghitung berdasarkan status
+        return [
+            'total'   => \App\Models\Ticket::count(),
+            'proses'  => \App\Models\Ticket::where('status', \App\Models\Ticket::STATUS_PROSES)->count(),
+            'selesai' => \App\Models\Ticket::where('status', \App\Models\Ticket::STATUS_SELESAI)->count(),
+        ]; 
+    }
 
     // --- FUNGSI SLA (LOGIKA & AUTO-CLOSE) ---
 

@@ -78,7 +78,7 @@ class SlaRepository implements SlaRepositoryInterface
         $ticket = Ticket::findOrFail($ticketId);
         $ticket->update([
             'priority' => $priority,
-            'sla_deadline' => null // Dipastikan NULL sampai diambil oleh teknisi
+            'deadline' => null // Dipastikan NULL sampai diambil oleh teknisi
         ]);
     }
 
@@ -92,7 +92,7 @@ class SlaRepository implements SlaRepositoryInterface
             if ($slaConfig) {
                 $ticket->update([
                     'status' => 'PROSES', // Menyesuaikan dengan data status sistem kamu
-                    'sla_deadline' => now()->addMinutes($slaConfig->resolution_time)
+                    'deadline' => now()->addMinutes($slaConfig->resolution_time)
                 ]);
             }
         }
