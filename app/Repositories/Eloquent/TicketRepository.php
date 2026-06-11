@@ -136,7 +136,7 @@ class TicketRepository implements TicketRepositoryInterface
                 'status' => Ticket::STATUS_BARU,
                 'deadline' => null,
             ]);
-            
+
             $this->logStatusChange($ticket->id, Ticket::STATUS_BARU, "Laporan dibuat melalui $source.");
 
             return $ticket;
@@ -424,6 +424,36 @@ class TicketRepository implements TicketRepositoryInterface
             ->get();
     }
 
+    /**
+     * Teknisi mengoper/melempar tiket ke teknisi lain dalam satu tim
+     */
+    public function handoverTicket($id, array $data)
+    {
+        return DB::transaction(function () use ($id, $data) {
+            $ticket = $this->ticket->findOrFail($id);
+            $oldTechnicianName = auth()->user()->name;
+
+            $newTechnician = User::findOrFail($data['new_technician_id']);
+
+            // Update teknisi pemegang tiket baru
+            $ticket->update([
+                'technician_id' => $newTechnician->id,
+                'status' => Ticket::STATUS_PROSES // Status tetap proses / berjalan
+            ]);
+
+            // Catat ke log timeline aktivitas agar pelapor & katim tahu tiketnya dioper
+            $noteLog = "Tiket dioper oleh teknisi " . $oldTechnicianName . " kepada " . $newTechnician->name . ". Alasan/Catatan Progres: " . $data['reason'];
+
+            $this->logStatusChange(
+                $id,
+                Ticket::STATUS_PROSES,
+                $noteLog
+            );
+
+            return $ticket;
+        });
+    }
+
     // --- ADMIN & MONITORING ---
 
     /** Monitoring seluruh tiket di sistem (Super Admin) */
@@ -457,13 +487,13 @@ class TicketRepository implements TicketRepositoryInterface
             })
             // Filter dropdown tetap bekerja seperti biasa
             ->when($filters['status'] ?? null, fn($q, $s) => $q->where('status', $s))
-            
+
             // PERBAIKAN DI SINI: Mencegah tiket status 'Baru' ikut keluar saat filter priority diklik
             ->when($filters['priority'] ?? null, function ($q, $p) {
                 return $q->where('priority', $p)
-                         ->where('status', '!=', Ticket::STATUS_BARU);
+                    ->where('status', '!=', Ticket::STATUS_BARU);
             })
-            
+
             ->when($filters['opd_id'] ?? null, fn($q, $o) => $q->where('opd_id', $o))
             ->latest()
             ->paginate(10)

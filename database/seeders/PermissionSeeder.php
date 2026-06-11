@@ -39,6 +39,9 @@ class PermissionSeeder extends Seeder
             'ticket.forward_otherteam', // Lempar ke bidang lain (salah kategori)
             'ticket.forward_technician', // Tunjuk teknisi spesifik (Delegasi)
 
+            // --- KHUSUS TEKNISI ---
+            'ticket.handover_task',     // KHUSUS TEKNISI: Hak akses untuk melempar/mengoper tugas setengah jalan ke rekan sesama teknisi
+
             // --- MANAGEMENT (ADMIN ONLY) ---
             'user.manage',
             'role.manage',

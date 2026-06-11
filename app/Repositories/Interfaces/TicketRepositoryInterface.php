@@ -31,6 +31,7 @@ interface TicketRepositoryInterface
     public function completeWork($id, array $data);
     public function getCompletedTicketsByUser($userId);
     public function getMyWaitingConfirmationTasks($userId);
+    public function handoverTicket($id, array $data);
 
     // --- ADMIN & MONITORING ---
     public function getAllTickets();

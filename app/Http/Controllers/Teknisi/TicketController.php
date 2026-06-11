@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use App\Repositories\Interfaces\TicketRepositoryInterface;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use App\Models\User;
 
 class TicketController extends Controller
 {
@@ -56,9 +57,16 @@ class TicketController extends Controller
             abort(403, 'Akses ditolak. Tiket ini milik tim lain.');
         }
 
+        // Ambil teknisi lain dalam tim yang sama untuk fitur lempar tugas
+        $teamTechnicians = User::role('Teknisi')
+            ->where('team_id', $user->team_id)
+            ->where('id', '!=', $user->id) // Kecuali teknisi yang sedang login
+            ->get();
+
         return Inertia::render('Teknisi/Tickets/Show', [
             'ticket' => $ticket,
-            'histories' => $this->ticketRepo->getTicketProgress($id)
+            'histories' => $this->ticketRepo->getTicketProgress($id),
+            'technicians' => $teamTechnicians, // <-- Kirim ke Vue
         ]);
     }
 
@@ -109,6 +117,33 @@ class TicketController extends Controller
         return Inertia::render('Teknisi/Tickets/History', [
             'history_tickets' => $this->ticketRepo->getCompletedTicketsByUser($user->id)
         ]);
+    }
+
+    /** Proses Melempar/Mengoper Tugas ke Teknisi Lain */
+    public function handover(Request $request, $id)
+    {
+        Gate::authorize('ticket.handover_task');
+
+        $ticket = $this->ticketRepo->getById($id);
+
+        // Validasi pengaman: Pastikan yang melempar adalah teknisi yang saat ini memegang tiket tersebut
+        if ($ticket->technician_id != Auth::id()) {
+            abort(403, 'Anda tidak berhak mengoper tiket ini.');
+        }
+
+        $validated = $request->validate([
+            'new_technician_id' => 'required|exists:users,id',
+            'reason' => 'required|string|min:5',
+        ], [
+            'new_technician_id.required' => 'Teknisi tujuan harus dipilih.',
+            'reason.required' => 'Alasan pengalihan tugas wajib diisi.',
+            'reason.min' => 'Alasan atau catatan progres minimal 5 karakter.'
+        ]);
+
+        $this->ticketRepo->handoverTicket($id, $validated);
+
+        // Setelah berhasil dioper, redirect ke halaman utama antrean tugas teknisi
+        return redirect()->route('teknisi.tickets.index')->with('success', 'Tugas berhasil dioper ke rekan tim Anda.');
     }
 
     /** Download Bukti/Laporan Pekerjaan */

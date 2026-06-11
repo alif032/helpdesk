@@ -139,6 +139,9 @@ Route::middleware(['auth'])->group(function () {
             // Aksi Kerja Teknisi
             Route::post('/{id}/claim', [Teknisi\TicketController::class, 'claim'])->middleware('can:ticket.start_working')->name('claim');
             Route::post('/{id}/complete', [Teknisi\TicketController::class, 'complete'])->middleware('can:ticket.complete')->name('complete');
+
+            // --- TAMBAHKAN FITUR OPER TUGAS DI SINI ---
+            Route::post('/{id}/handover', [Teknisi\TicketController::class, 'handover'])->middleware('can:ticket.handover_task')->name('handover');
         });
     });
 });

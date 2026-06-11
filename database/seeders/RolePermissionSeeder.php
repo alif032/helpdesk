@@ -59,6 +59,7 @@ class RolePermissionSeeder extends Seeder
             'dashboard.view',
             'ticket.handle.team',       // Masih bisa lihat pool antrean bidangnya
             'ticket.handle.assigned',    // KHUSUS: Mengelola tiket yang sudah di-assign ke dia
+            'ticket.handover_task',     // KHUSUS TEKNISI: Hak akses untuk melempar/mengoper tugas setengah jalan ke rekan sesama teknisi
             'ticket.view.history',
             'ticket.start_working',      // LOCKING: Menandai tiket sedang dikerjakan
             'ticket.complete',           // Menyelesaikan pekerjaan
