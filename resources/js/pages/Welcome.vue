@@ -136,7 +136,7 @@ const steps = [
                 <div class="grid gap-12 md:grid-cols-3">
                     <div class="space-y-6">
                         <div class="flex items-center gap-3">
-                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Logo_Kabupaten_Karawang.png/640px-Logo_Kabupaten_Karawang.png" class="h-10">
+                            <img src="/image/Logo_Helpdesk.png" class="h-10">
                             <span class="text-xl font-black uppercase tracking-tighter">Kominfo <span class="text-blue-600">Karawang</span></span>
                         </div>
                         <p class="text-sm font-medium leading-relaxed text-slate-500">
