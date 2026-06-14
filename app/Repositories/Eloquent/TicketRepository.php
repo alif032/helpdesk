@@ -307,20 +307,26 @@ class TicketRepository implements TicketRepositoryInterface
     {
         return DB::transaction(function () use ($id, $technicianId, $priority, $note) {
             $ticket = $this->ticket->findOrFail($id);
-            $technician = User::findOrFail($technicianId); // Mencegah crash jika ID salah
+            $technician = User::findOrFail($technicianId);
 
-            // Update data utama tiket
+            // 1. Cari SLA berdasarkan prioritas (Case Insensitive)
+            $sla = Sla::whereRaw('LOWER(priority) = ?', [strtolower($priority)])->first();
+            
+            // 2. Hitung deadline jika SLA ditemukan, jika tidak, biarkan null
+            $deadline = $sla ? now()->addMinutes($sla->resolution_time) : null;
+
+            // 3. Update data tiket
             $ticket->update([
                 'technician_id' => $technician->id,
-                'status' => Ticket::STATUS_PROSES,
-                'priority' => $priority,
+                'status'        => Ticket::STATUS_PROSES,
+                'priority'      => $priority,
+                'deadline'      => $deadline, // Ini akan terisi (atau null jika SLA tidak ditemukan)
             ]);
 
-            // Catat ke dalam Log Timeline Aktivitas
             $this->logStatusChange(
                 $id,
                 Ticket::STATUS_PROSES,
-                "Tiket didelegasikan oleh Katim kepada teknisi: " . $technician->name . ". Catatan: " . ($note ?? '-')
+                "Tiket didelegasikan langsung oleh Katim kepada: " . $technician->name . ". Catatan: " . ($note ?? '-')
             );
 
             return $ticket;
@@ -352,23 +358,30 @@ class TicketRepository implements TicketRepositoryInterface
 
     /** Teknisi mengambil tiket (Locking) untuk dikerjakan */
     public function claimTicket($id)
-    {
-        return DB::transaction(function () use ($id) {
-            $ticket = $this->ticket->lockForUpdate()->findOrFail($id);
+{
+    return DB::transaction(function () use ($id) {
+        $ticket = $this->ticket->lockForUpdate()->findOrFail($id);
 
-            if ($ticket->technician_id !== null) {
-                throw new \Exception("Tiket ini sudah diklaim oleh teknisi lain.");
-            }
+        if ($ticket->technician_id !== null) {
+            throw new \Exception("Tiket ini sudah diklaim oleh teknisi lain.");
+        }
 
-            $ticket->update([
-                'technician_id' => auth()->id(),
-                'status' => Ticket::STATUS_PROSES
-            ]);
+        // --- TAMBAHKAN LOGIKA SLA DI SINI ---
+        // Kita ambil SLA berdasarkan prioritas yang sudah ada di tiket
+        $sla = Sla::where('priority', $ticket->priority)->first();
+        $deadline = $sla ? now()->addMinutes($sla->resolution_time) : null;
+        // ------------------------------------
 
-            $this->logStatusChange($id, Ticket::STATUS_PROSES, "Tiket diklaim oleh teknisi: " . auth()->user()->name);
-            return $ticket;
-        });
-    }
+        $ticket->update([
+            'technician_id' => auth()->id(),
+            'status'        => Ticket::STATUS_PROSES,
+            'deadline'      => $deadline, // <--- SLA mulai berjalan saat diklaim
+        ]);
+
+        $this->logStatusChange($id, Ticket::STATUS_PROSES, "Tiket diklaim oleh teknisi: " . auth()->user()->name);
+        return $ticket;
+    });
+}
 
     /** Teknisi menyelesaikan pekerjaan dengan bukti gambar */
     public function completeWork($id, array $data)

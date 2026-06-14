@@ -98,6 +98,60 @@ class SlaRepository implements SlaRepositoryInterface
         }
     }
 
+    // FUNGSI 1: Katim mendelegasikan LANGSUNG ke Teknisi
+    // Pastikan di SlaRepository.php
+    public function delegateToTeknisi($ticketId, $teknisiId, string $priority)
+    {
+        $ticket = Ticket::findOrFail($ticketId);
+        $slaConfig = $this->findByPriority($priority);
+
+        // 1. Hitung durasi dalam menit (Pastikan ini sesuai dengan setup SLA Anda)
+        $minutes = $slaConfig ? ($slaConfig->resolution_time / 60) : 60;
+
+        // 2. Tentukan waktu tenggat (deadline) SEKARANG + durasi
+        $deadline = now()->addMinutes($minutes);
+
+        // 3. Update database dengan deadline dan status 'Proses'
+        $ticket->update([
+            'user_id'  => $teknisiId,
+            'priority' => $priority,
+            'deadline' => $deadline, // <--- INI KUNCI AGAR SLA MUNCUL
+            'status'   => 'Proses'   // Pastikan status ini sama persis dengan yang di-check di frontend
+        ]);
+
+        return $ticket->fresh();
+    }
+
+    public function transferTicket($ticketId, $newTeknisiId)
+    {
+        $ticket = Ticket::findOrFail($ticketId);
+        $ticket->update([
+            'user_id' => $newTeknisiId
+        ]);
+        
+        $ticket->histories()->create([
+            'description' => "Tiket dialihkan ke teknisi lain oleh sistem."
+        ]);
+    }
+
+// FUNGSI 2: Katim menaruh di POOL (Tanpa Teknisi)
+    public function assignToPool($ticketId, string $priority)
+    {
+        $ticket = Ticket::findOrFail($ticketId);
+        
+        // SLA TIDAK JALAN (Deadline tetap null) karena user_id tetap null
+        $ticket->update([
+            'user_id'  => null, 
+            'priority' => $priority,
+            'deadline' => null, 
+            'status'   => 'Baru' 
+        ]);
+
+        $ticket->histories()->create([
+            'description' => "Tiket ditaruh di Pool. Menunggu teknisi mengambil."
+        ]);
+    }
+
     // FUNGSI BOILERPLATE
     public function findByPriority(string $priority) 
     {

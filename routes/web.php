@@ -46,6 +46,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('tickets');
         Route::get('/tickets/history', [Admin\TicketController::class, 'history'])->name('tickets.history');
         Route::post('/tickets/{id}/waiting-confirmation', [Admin\TicketController::class, 'setWaitingConfirmation'])->name('tickets.waiting-confirmation');
+        Route::patch('/tickets/{ticket}/delegate', [Admin\TicketController::class, 'delegate'])->name('tickets.delegate');
+        Route::patch('/tickets/{ticket}/transfer', [Admin\TicketController::class, 'transfer'])->name('tickets.transfer');
 
         // MANGEMENT USER
         Route::resource('users', Admin\UserController::class);

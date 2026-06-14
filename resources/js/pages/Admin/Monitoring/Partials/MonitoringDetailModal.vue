@@ -1,15 +1,41 @@
 <script setup lang="ts">
-import { Ticket } from '../Index.vue';
+import { useForm } from '@inertiajs/vue3';
+import { watch, computed, ref, onMounted, onUnmounted } from 'vue';
+import { router } from '@inertiajs/vue3';
 
-// Menerima data porps dari Index.vue
-defineProps<{
+// Definisikan Interface
+export interface Ticket {
+    id: number;
+    no_tiket: string;
+    deadline: string | null; 
+    status: string;
+    priority: string;
+    created_at: string;
+    source?: string;
+    user?: { opd?: { name: string } };
+    subcategory?: { name: string, team?: { name: string } };
+    description?: string;
+    histories?: any[];
+    attachment?: string;
+}
+
+const props = defineProps<{
     isOpen: boolean;
     ticket: Ticket | null;
 }>();
 
+
 const emit = defineEmits(['close']);
 
-// Fungsi untuk menentukan warna latar belakang badge statusnya
+// FUNGSI TAMBAHAN: Dibutuhkan untuk memformat angka jadi 00:00:00
+const format = (ms: number) => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    return `${String(h).padStart(2, '0')} : ${String(m).padStart(2, '0')} : ${String(s).padStart(2, '0')}`;
+};
+
 const getStatusClass = (status: string | undefined) => {
     const s = status?.toLowerCase() || '';
     if (s === 'baru') return 'bg-blue-600';
@@ -18,7 +44,6 @@ const getStatusClass = (status: string | undefined) => {
     return 'bg-gray-400';
 };
 
-// Fungsi untuk mengubah format tanggal-jam menjadi JAM
 const formatTime = (dateString: string | undefined) => {
     if (!dateString) return '00 : 00';
     const date = new Date(dateString);
@@ -26,11 +51,59 @@ const formatTime = (dateString: string | undefined) => {
         hour: '2-digit', 
         minute: '2-digit',
         hour12: false 
-    }).replace('.', ' : '); // Mengubah titik jadi titik dua (:) supaya cantik
+    }).replace('.', ' : ');
 };
+
+const delegateForm = useForm({
+    user_id: null,
+    priority: 'Medium',
+});
+
+watch(() => props.ticket, (newTicket) => {
+    if (newTicket) {
+        delegateForm.priority = newTicket.priority || 'Medium';
+    }
+}, { immediate: true });
+
+const submitDelegate = () => {
+    if (props.ticket) {
+        delegateForm.patch(`/admin/tickets/delegate/${props.ticket.id}`, {
+            preserveState: true,
+            preserveScroll: true,
+           onSuccess: () => {
+            emit('close'); 
+             router.reload({ only: ['tickets'] });
+            }
+        });
+    }
+};
+
+const now = ref(new Date().getTime());
+let interval = setInterval(() => {
+    now.value = new Date().getTime();
+}, 1000);
+
+onUnmounted(() => clearInterval(interval));
+
+const timeRemaining = computed(() => {
+   console.log("Nilai Deadline dari props:", props.ticket?.deadline);
+    
+    if (!props.ticket?.deadline) return '00 : 00 : 00';
+    const deadline = new Date(props.ticket.deadline).getTime();
+    const distance = deadline - now.value;
+    
+    return distance <= 0 ? 'OVERDUE' : format(distance);
+});
+
 </script>
 
 <template>
+    <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="p-5">
+             <p class="text-sm font-bold">Sisa Waktu SLA: {{ timeRemaining }}</p>
+        </div>
+    </div>
+
     <!-- MENAMPILKAN FUNGSI MODAL IS-OPEN -->
     <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="$emit('close')"></div>

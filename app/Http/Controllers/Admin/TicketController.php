@@ -86,4 +86,21 @@ class TicketController extends Controller
 
         return redirect()->back()->with('success', 'Tiket menunggu konfirmasi client.');
     }
+
+   // Jika admin klik "Delegasi ke Teknisi"
+    // Di TicketController.php
+    public function delegate(Request $request, $id) 
+    {
+        $updatedTicket = $this->slaRepository->delegateToTeknisi($id, $request->user_id, $request->priority);
+    
+        // Pelayan (Controller) mengantar data ke frontend
+        return back()->with('success', 'Delegasi berhasil!');
+    }
+
+    // Jika admin klik "Taruh di Pool"
+    public function assignToPool(Request $request, $id) 
+    {
+        $this->slaRepository->assignToPool($id, $request->priority);
+        return redirect()->back()->with('success', 'Tiket di Pool, menunggu diambil teknisi.');
+    }
 }
