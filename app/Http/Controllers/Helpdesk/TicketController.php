@@ -41,14 +41,28 @@ class TicketController extends Controller
     }
 
     /** Form tambah tiket dan tiket aktif */
-    public function create()
+    public function create(Request $request)
     {
         Gate::authorize('ticket.create');
 
-        // Mengambil tiket milik Helpdesk yang belum selesai menggunakan model Ticket
+        // Capture parameter pencarian dan filter dari frontend
+        $filters = $request->only(['search', 'subcategory_id']);
+
+        // Query tiket aktif milik Helpdesk login (status != SELESAI)
         $activeTickets = Ticket::where('user_id', Auth::id())
             ->where('status', '!=', Ticket::STATUS_SELESAI)
             ->with(['team', 'subcategory', 'opd', 'source_information'])
+            // Filter Berdasarkan Kata Kunci (Nomor Tiket dan Judul)
+            ->when(!empty($filters['search']), function ($query) use ($filters) {
+                $query->where(function ($q) use ($filters) {
+                    $q->where('no_tiket', 'like', '%' . $filters['search'] . '%')
+                        ->orWhere('title', 'like', '%' . $filters['search'] . '%');
+                });
+            })
+            // Filter Berdasarkan Subkategori (jika dipilih)
+            ->when(!empty($filters['subcategory_id']), function ($query) use ($filters) {
+                $query->where('subcategory_id', $filters['subcategory_id']);
+            })
             ->latest()
             ->get();
 
@@ -57,6 +71,7 @@ class TicketController extends Controller
             'subcategories' => Subcategory::with('team')->get(),
             'opds' => Opd::orderBy('name', 'asc')->get(),
             'sources' => SourceInformation::where('name', '!=', 'Portal')->get(),
+            'filters' => $filters, // Dikirim balik agar input pencarian di Vue tidak ter-reset
         ]);
     }
 

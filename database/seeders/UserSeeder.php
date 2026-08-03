@@ -17,9 +17,9 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // Team
-        $timJaringan = Team::where('name', 'Jaringan')->first()?->id;
-        $timAplikasi = Team::where('name', 'Aplikasi')->first()?->id;
         $timInfrastruktur = Team::where('name', 'Infrastruktur')->first()?->id;
+        $timAplikasi = Team::where('name', 'Aplikasi')->first()?->id;
+        $timPersandian = Team::where('name', 'Persandian')->first()?->id;
 
         // OPD
         $opdDinkes = Opd::where('code', 'DINKES')->first()?->id;
@@ -48,10 +48,10 @@ class UserSeeder extends Seeder
 
             // 3. KETUA TIM (KATIM) - Terikat ke Tim Spesifik
             [
-                'name' => 'Katim Jaringan',
-                'email' => 'katim.jaringan@test.com',
+                'name' => 'Katim Persandian',
+                'email' => 'katim.persandian@test.com',
                 'role' => 'Katim',
-                'team' => $timJaringan,
+                'team' => $timPersandian,
                 'opd' => $opdDiskominfo,
             ],
             [
@@ -71,17 +71,17 @@ class UserSeeder extends Seeder
 
             // 4. TEKNISI - Terikat ke Tim yang sama dengan Katimnya
             [
-                'name' => 'Teknisi Jaringan A',
-                'email' => 'teknisi.jaringan.a@test.com',
+                'name' => 'Teknisi Persandian A',
+                'email' => 'teknisi.persandian.a@test.com',
                 'role' => 'Teknisi',
-                'team' => $timJaringan,
+                'team' => $timPersandian,
                 'opd' => $opdDiskominfo,
             ],
                         [
-                'name' => 'Teknisi Jaringan B',
-                'email' => 'teknisi.jaringan.b@test.com',
+                'name' => 'Teknisi Persandian B',
+                'email' => 'teknisi.persandian.b@test.com',
                 'role' => 'Teknisi',
-                'team' => $timJaringan,
+                'team' => $timPersandian,
                 'opd' => $opdDiskominfo,
             ],
             [

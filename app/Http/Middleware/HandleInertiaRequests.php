@@ -49,6 +49,10 @@ class HandleInertiaRequests extends Middleware
             'tickets' => function () {
                 return \App\Models\Ticket::where('status', '!=', 'Selesai')->get();
             },
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
         ]);
     }
 }

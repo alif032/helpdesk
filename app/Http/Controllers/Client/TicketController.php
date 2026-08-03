@@ -26,15 +26,17 @@ class TicketController extends Controller
     /**
      * Tampilan Daftar Tiket (Index)
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Pengecekan Permission Spatie
         Gate::authorize('ticket.view.own');
 
         $user = auth()->user();
+        $filters = $request->only(['search', 'status']);
+
         return Inertia::render('Client/Tickets/Index', [
-            'tickets' => $this->ticketRepo->getMyTickets($user->id),
-            'stats' => $this->ticketRepo->getStatsByRole('Client', $user)
+            'tickets' => $this->ticketRepo->getMyTickets($user->id, $filters),
+            'stats' => $this->ticketRepo->getStatsByRole('Client', $user),
+            'filters' => $filters 
         ]);
     }
 

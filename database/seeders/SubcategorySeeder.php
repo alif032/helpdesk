@@ -23,8 +23,8 @@ class SubcategorySeeder extends Seeder
             ['team_id' => 2, 'name' => 'Lupa Password Akun'],
 
             // Subkategori Persandian -> Tim Persandian (ID: 3)
-            ['team_id' => 3, 'name' => 'Perbaikan Server/VM'],
-            ['team_id' => 3, 'name' => 'Request Hosting Baru'],
+            ['team_id' => 3, 'name' => 'Pemasangan / Pembaruan Sertifikat SSL'],
+            ['team_id' => 3, 'name' => 'Masalah Tanda Tangan Elektronik (TTE)'],
         ];
 
         foreach ($subcategories as $sub) {

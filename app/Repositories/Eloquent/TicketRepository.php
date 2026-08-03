@@ -144,12 +144,23 @@ class TicketRepository implements TicketRepositoryInterface
     }
 
     /** Mengambil daftar tiket yang dibuat oleh user login */
-    public function getMyTickets($userId)
+    public function getMyTickets($userId, array $filters = [])
     {
         return $this->ticket->where('user_id', $userId)
             ->with(['team', 'subcategory', 'opd', 'source_information'])
+            ->when(!empty($filters['search']), function ($query) use ($filters) {
+                $query->where(function ($q) use ($filters) {
+                    $q->where('title', 'like', '%' . $filters['search'] . '%')
+                        ->orWhere('no_tiket', 'like', '%' . $filters['search'] . '%')
+                        ->orWhere('description', 'like', '%' . $filters['search'] . '%');
+                });
+            })
+            ->when(!empty($filters['status']), function ($query) use ($filters) {
+                $query->where('status', $filters['status']);
+            })
             ->latest()
-            ->get();
+            ->paginate(10) 
+            ->withQueryString();
     }
 
     /** Konfirmasi penyelesaian tiket oleh Client */
@@ -536,10 +547,10 @@ class TicketRepository implements TicketRepositoryInterface
     {
         // Menggunakan query langsung ke model Ticket untuk menghitung berdasarkan status
         return [
-            'total'   => \App\Models\Ticket::count(),
-            'proses'  => \App\Models\Ticket::where('status', \App\Models\Ticket::STATUS_PROSES)->count(),
+            'total' => \App\Models\Ticket::count(),
+            'proses' => \App\Models\Ticket::where('status', \App\Models\Ticket::STATUS_PROSES)->count(),
             'selesai' => \App\Models\Ticket::where('status', \App\Models\Ticket::STATUS_SELESAI)->count(),
-        ]; 
+        ];
     }
 
     // --- FUNGSI SLA (LOGIKA & AUTO-CLOSE) ---

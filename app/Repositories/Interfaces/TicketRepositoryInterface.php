@@ -12,7 +12,7 @@ interface TicketRepositoryInterface
 
     // --- PELAPOR (CLIENT & HELPDESK) ---
     public function create(array $data, $source);
-    public function getMyTickets($userId);
+    public function getMyTickets($userId, array $filters = []);
     public function confirmByClient($id);
     public function updateAttachment($id, $path);
 
