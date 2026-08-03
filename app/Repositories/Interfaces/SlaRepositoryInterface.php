@@ -8,6 +8,9 @@ interface SlaRepositoryInterface
     public function store(array $data);
     public function update($id, array $data);
     public function delete($id);
+    public function delegateToTeknisi($ticketId, $teknisiId, string $priority);
+    public function assignToPool($ticketId, string $priority);
+    public function transferTicket($ticketId, $newTeknisiId);
     public function findByPriority(string $priority);
     public function updateSettings(array $settings);
     public function handleAutoCloseTickets();

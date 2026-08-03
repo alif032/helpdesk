@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Subcategory extends Model
 {
     use HasFactory, SoftDeletes;
+    
 
     protected $table = 'subcategories'; // Pastikan nama tabel benar
 
