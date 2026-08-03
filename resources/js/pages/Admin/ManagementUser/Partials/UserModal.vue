@@ -71,7 +71,7 @@ const validateAndUpdate = () => {
         emit('show-incomplete');
         return;
     }
-    editForm.put(`/admin/users/${editForm.id}`, {
+    editForm.post(`/admin/users/${editForm.id}/update`, {
         onSuccess: () => {
             emit('close-edit');
             emit('success', 'Akun berhasil diperbarui. Data pengguna telah tersimpan.');

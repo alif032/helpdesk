@@ -51,6 +51,9 @@ Route::middleware(['auth'])->group(function () {
 
         // MANGEMENT USER
         Route::resource('users', Admin\UserController::class);
+
+        Route::post('/users/{id}/update', [Admin\UserController::class, 'update'])->name('users.update_custom');
+        
         Route::resource('opd', Admin\OpdController::class);
 
         // -- MANAGEMENT ROLE HALAMAN UTAMA & TABLE --
